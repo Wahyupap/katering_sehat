@@ -1,0 +1,28 @@
+[
+  {
+    "code": "SEHAT10",
+    "description": "Diskon tambahan 10% (maks Rp 25.000)",
+    "type": "percent",
+    "value": 10,
+    "maxDiscount": 25000,
+    "minSubtotal": 50000,
+    "active": true
+  },
+  {
+    "code": "HEMAT15K",
+    "description": "Potongan langsung Rp 15.000 (min Rp 100.000)",
+    "type": "fixed",
+    "value": 15000,
+    "minSubtotal": 100000,
+    "active": true
+  },
+  {
+    "code": "NOURISH20",
+    "description": "Diskon spesial 20% (maks Rp 50.000)",
+    "type": "percent",
+    "value": 20,
+    "maxDiscount": 50000,
+    "minSubtotal": 120000,
+    "active": true
+  }
+]

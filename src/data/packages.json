@@ -1,0 +1,57 @@
+[
+  {
+    "id": "pkg-harian",
+    "code": "harian",
+    "name": "Paket Harian",
+    "durationDays": 1,
+    "discountPercent": 0,
+    "description": "Fleksibel untuk kebutuhan nutrisi harian tanpa komitmen jangka panjang.",
+    "benefits": ["Pesan menu sesuai kebutuhan harian", "Bebas atur jadwal antar atau ambil", "Info makronutrisi lengkap di setiap menu"],
+    "freeDelivery": false,
+    "active": true
+  },
+  {
+    "id": "pkg-mingguan",
+    "code": "mingguan",
+    "name": "Paket Mingguan",
+    "durationDays": 7,
+    "discountPercent": 10,
+    "description": "Pilihan ideal untuk membangun kebiasaan makan sehat selama 7 hari penuh.",
+    "benefits": ["Diskon otomatis 10% di setiap checkout", "Prioritas slot jadwal pengantaran", "Fleksibel ganti menu antar kategori"],
+    "freeDelivery": false,
+    "active": true
+  },
+  {
+    "id": "pkg-2mingguan",
+    "code": "dua-mingguan",
+    "name": "Paket 2 Mingguan",
+    "durationDays": 14,
+    "discountPercent": 15,
+    "description": "Program 14 hari terstruktur untuk target defisit kalori atau peningkatan protein.",
+    "benefits": ["Diskon otomatis 15% di setiap checkout", "Gratis ongkos kirim untuk pengantaran", "Slot sarapan, makan siang, atau malam terjaga"],
+    "freeDelivery": true,
+    "active": true
+  },
+  {
+    "id": "pkg-bulanan",
+    "code": "bulanan",
+    "name": "Paket Bulanan",
+    "durationDays": 30,
+    "discountPercent": 20,
+    "description": "Paket paling hemat untuk rutinitas makan sehat sepanjang bulan.",
+    "benefits": ["Diskon otomatis 20% seluruh menu", "Gratis ongkos kirim tanpa minimum belanja", "Prioritas stok menu harian"],
+    "freeDelivery": true,
+    "active": true
+  },
+  {
+    "id": "pkg-tahunan",
+    "code": "tahunan",
+    "name": "Paket Tahunan",
+    "durationDays": 365,
+    "discountPercent": 25,
+    "description": "Komitmen gaya hidup sehat sepanjang tahun dengan potongan harga maksimal.",
+    "benefits": ["Diskon maksimal 25% di semua menu", "Gratis ongkos kirim sepanjang tahun", "Akses penuh seluruh kategori & jadwal VIP"],
+    "freeDelivery": true,
+    "active": true
+  }
+]

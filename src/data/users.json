@@ -1,0 +1,29 @@
+[
+  {
+    "id": "usr-steven",
+    "user": "steven",
+    "password": "123",
+    "role": "customer",
+    "name": "Steven",
+    "phone": "0812-3456-7890",
+    "address": "Jl. Jend. Sudirman Kav. 45, Jakarta Selatan"
+  },
+  {
+    "id": "usr-admin",
+    "user": "admin",
+    "password": "123",
+    "role": "admin",
+    "name": "Admin Nourish",
+    "phone": "0811-9988-7766",
+    "address": "Dapur Pusat Nourish, Kemang Raya No. 18"
+  },
+  {
+    "id": "usr-rina",
+    "user": "rina",
+    "password": "123",
+    "role": "customer",
+    "name": "Rina Wijaya",
+    "phone": "0813-2233-4455",
+    "address": "Jl. Senopati No. 12, Kebayoran Baru"
+  }
+]

@@ -1,0 +1,202 @@
+[
+  {
+    "id": "prd-1",
+    "sku": "NR-001",
+    "name": "Chicken quinoa bowl",
+    "category": "Bowl",
+    "price": 45000,
+    "stock": 24,
+    "status": "Aktif",
+    "tone": "green",
+    "description": "Dada ayam panggang herb rendah minyak disajikan di atas quinoa organik, edamame, jagung manis bakar, dan saus wijen ringan.",
+    "ingredients": ["Dada ayam panggang", "Quinoa tri-color", "Edamame", "Tomat ceri", "Saus wijen rendah gula"],
+    "nutrition": {
+      "calories": 420,
+      "protein": 32,
+      "carbs": 44,
+      "fat": 11,
+      "fiber": 7
+    },
+    "tags": ["Tinggi Protein", "Gluten-Free"]
+  },
+  {
+    "id": "prd-2",
+    "sku": "NR-014",
+    "name": "Salad alpukat",
+    "category": "Salad",
+    "price": 38000,
+    "stock": 6,
+    "status": "Menipis",
+    "tone": "amber",
+    "description": "Campuran selada romaine segar, alpukat mentega matang, timun jepang, dan vinaigrette lemon peras dingin.",
+    "ingredients": ["Alpukat mentega", "Selada romaine", "Baby spinach", "Biji labu panggang", "Lemon herb dressing"],
+    "nutrition": {
+      "calories": 310,
+      "protein": 9,
+      "carbs": 18,
+      "fat": 23,
+      "fiber": 9
+    },
+    "tags": ["Lemak Sehat", "Plant-Based"]
+  },
+  {
+    "id": "prd-3",
+    "sku": "NR-027",
+    "name": "Green detox juice",
+    "category": "Jus",
+    "price": 22500,
+    "stock": 40,
+    "status": "Aktif",
+    "tone": "blue",
+    "description": "Cold-pressed juice tanpa tambahan gula dari kale organik, apel hijau, seledri, mentimun, dan sentuhan jahe segar.",
+    "ingredients": ["Kale organik", "Apel malang", "Batang seledri", "Mentimun", "Jahe & lemon"],
+    "nutrition": {
+      "calories": 120,
+      "protein": 2,
+      "carbs": 26,
+      "fat": 0,
+      "fiber": 4
+    },
+    "tags": ["Cold-Pressed", "Tanpa Gula"]
+  },
+  {
+    "id": "prd-4",
+    "sku": "NR-033",
+    "name": "Oat berry parfait",
+    "category": "Snack",
+    "price": 28000,
+    "stock": 0,
+    "status": "Habis",
+    "tone": "rose",
+    "description": "Overnight rolled oats dengan greek yogurt rendah lemak, kompot stroberi-blueberry tanpa pemanis buatan, dan chia seed.",
+    "ingredients": ["Rolled oats", "Greek yogurt", "Blueberry & stroberi", "Chia seed", "Madu hutan"],
+    "nutrition": {
+      "calories": 260,
+      "protein": 11,
+      "carbs": 39,
+      "fat": 6,
+      "fiber": 8
+    },
+    "tags": ["Tinggi Serat", "Probiotik"]
+  },
+  {
+    "id": "prd-5",
+    "sku": "NR-019",
+    "name": "Egg avocado toast",
+    "category": "Snack",
+    "price": 35000,
+    "stock": 15,
+    "status": "Aktif",
+    "tone": "amber",
+    "description": "Roti sourdough gandum utuh panggang dengan lumatan alpukat lemon dan telur rebus lembut bertabur flaxseed.",
+    "ingredients": ["Sourdough gandum utuh", "Telur omega-3", "Alpukat", "Flaxseed", "Lada hitam"],
+    "nutrition": {
+      "calories": 350,
+      "protein": 16,
+      "carbs": 30,
+      "fat": 18,
+      "fiber": 7
+    },
+    "tags": ["Sarapan Seimbang", "Whole Grain"]
+  },
+  {
+    "id": "prd-6",
+    "sku": "NR-005",
+    "name": "Tofu teriyaki bowl",
+    "category": "Bowl",
+    "price": 42000,
+    "stock": 18,
+    "status": "Aktif",
+    "tone": "green",
+    "description": "Tahu sutra panggang glaze teriyaki rendah natrium, nasi merah organik, brokoli kukus, dan wortel julienne.",
+    "ingredients": ["Tahu organik", "Nasi merah", "Brokoli kukus", "Wortel", "Saus teriyaki rendah natrium"],
+    "nutrition": {
+      "calories": 380,
+      "protein": 22,
+      "carbs": 48,
+      "fat": 10,
+      "fiber": 8
+    },
+    "tags": ["Plant-Based", "Tinggi Serat"]
+  },
+  {
+    "id": "prd-7",
+    "sku": "NR-008",
+    "name": "Salmon miso bowl",
+    "category": "Bowl",
+    "price": 62000,
+    "stock": 12,
+    "status": "Aktif",
+    "tone": "green",
+    "description": "Fillet salmon Norwegia panggang saus miso putih, nasi kembang kol & quinoa, serta acar jahe dan alpukat iris.",
+    "ingredients": ["Salmon Norwegia", "Miso putih", "Quinoa & cauliflower rice", "Alpukat", "Wijen hitam"],
+    "nutrition": {
+      "calories": 490,
+      "protein": 36,
+      "carbs": 32,
+      "fat": 22,
+      "fiber": 6
+    },
+    "tags": ["Omega-3", "Tinggi Protein"]
+  },
+  {
+    "id": "prd-8",
+    "sku": "NR-022",
+    "name": "Mediterranean chickpea salad",
+    "category": "Salad",
+    "price": 39000,
+    "stock": 4,
+    "status": "Menipis",
+    "tone": "amber",
+    "description": "Kacang arab panggang rempah oregano, tomat ceri, zaitun hitam, keju feta rendah lemak, dan minyak zaitun extra virgin.",
+    "ingredients": ["Kacang arab (chickpea)", "Zaitun hitam", "Keju feta", "Paprika merah", "Extra virgin olive oil"],
+    "nutrition": {
+      "calories": 340,
+      "protein": 14,
+      "carbs": 34,
+      "fat": 16,
+      "fiber": 10
+    },
+    "tags": ["Diet Mediterania", "Tinggi Serat"]
+  },
+  {
+    "id": "prd-9",
+    "sku": "NR-031",
+    "name": "Golden turmeric ginger",
+    "category": "Jus",
+    "price": 24000,
+    "stock": 28,
+    "status": "Aktif",
+    "tone": "blue",
+    "description": "Perasan segar kunyit organik, nanas madu, wortel, jeruk sunkist, dan lada hitam untuk daya tahan tubuh.",
+    "ingredients": ["Kunyit segar", "Nanas madu", "Wortel", "Jeruk peras", "Jahe emprit"],
+    "nutrition": {
+      "calories": 135,
+      "protein": 2,
+      "carbs": 31,
+      "fat": 0,
+      "fiber": 3
+    },
+    "tags": ["Imunitas", "Anti-Inflamasi"]
+  },
+  {
+    "id": "prd-10",
+    "sku": "NR-037",
+    "name": "Chia mango pudding",
+    "category": "Snack",
+    "price": 29000,
+    "stock": 5,
+    "status": "Menipis",
+    "tone": "rose",
+    "description": "Puding biji chia dengan santan almond ringan dan puree mangga harum manis matang alami tanpa gula rafinasi.",
+    "ingredients": ["Chia seed organik", "Susu almond", "Mangga harum manis", "Daun mint"],
+    "nutrition": {
+      "calories": 230,
+      "protein": 7,
+      "carbs": 29,
+      "fat": 9,
+      "fiber": 10
+    },
+    "tags": ["Dairy-Free", "Tanpa Gula Rafinasi"]
+  }
+]

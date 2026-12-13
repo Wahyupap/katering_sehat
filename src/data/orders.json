@@ -1,0 +1,154 @@
+[
+  {
+    "id": "ord-1001",
+    "receiptNumber": "NR-20261213-1001",
+    "createdAt": "2026-12-13T08:15:00.000Z",
+    "userId": "usr-steven",
+    "customerName": "Steven",
+    "customerPhone": "0812-3456-7890",
+    "customerAddress": "Jl. Jend. Sudirman Kav. 45, Jakarta Selatan",
+    "notes": "Tanpa sambal terpisah",
+    "items": [
+      {
+        "productId": "prd-1",
+        "sku": "NR-001",
+        "name": "Chicken quinoa bowl",
+        "category": "Bowl",
+        "unitPrice": 45000,
+        "quantity": 2,
+        "calories": 420,
+        "protein": 32
+      },
+      {
+        "productId": "prd-3",
+        "sku": "NR-027",
+        "name": "Green detox juice",
+        "category": "Jus",
+        "unitPrice": 22500,
+        "quantity": 2,
+        "calories": 120,
+        "protein": 2
+      }
+    ],
+    "packageId": "pkg-mingguan",
+    "packageName": "Paket Mingguan",
+    "packageDiscountPercent": 10,
+    "couponCode": "SEHAT10",
+    "deliveryMethod": "antar",
+    "scheduleDate": "2026-12-13",
+    "scheduleSlot": "11:00 - 13:00",
+    "paymentMethod": "QRIS",
+    "paymentDetail": "QRIS Instan terverifikasi",
+    "paymentStatus": "Lunas",
+    "orderStatus": "Selesai",
+    "pricing": {
+      "subtotal": 135000,
+      "subscriptionDiscount": 13500,
+      "couponDiscount": 13500,
+      "totalDiscount": 27000,
+      "shippingFee": 15000,
+      "tax": 11880,
+      "total": 134880
+    }
+  },
+  {
+    "id": "ord-1002",
+    "receiptNumber": "NR-20261213-1002",
+    "createdAt": "2026-12-13T09:40:00.000Z",
+    "userId": "usr-rina",
+    "customerName": "Rina Wijaya",
+    "customerPhone": "0813-2233-4455",
+    "customerAddress": "Ambil di Dapur Pusat Nourish, Kemang",
+    "items": [
+      {
+        "productId": "prd-7",
+        "sku": "NR-008",
+        "name": "Salmon miso bowl",
+        "category": "Bowl",
+        "unitPrice": 62000,
+        "quantity": 2,
+        "calories": 490,
+        "protein": 36
+      },
+      {
+        "productId": "prd-2",
+        "sku": "NR-014",
+        "name": "Salad alpukat",
+        "category": "Salad",
+        "unitPrice": 38000,
+        "quantity": 1,
+        "calories": 310,
+        "protein": 9
+      }
+    ],
+    "packageId": "pkg-bulanan",
+    "packageName": "Paket Bulanan",
+    "packageDiscountPercent": 20,
+    "deliveryMethod": "ambil",
+    "scheduleDate": "2026-12-13",
+    "scheduleSlot": "11:00 - 13:00",
+    "paymentMethod": "Kartu",
+    "paymentDetail": "Visa **** 4821",
+    "paymentStatus": "Lunas",
+    "orderStatus": "Diproses",
+    "pricing": {
+      "subtotal": 162000,
+      "subscriptionDiscount": 32400,
+      "couponDiscount": 0,
+      "totalDiscount": 32400,
+      "shippingFee": 0,
+      "tax": 14256,
+      "total": 143856
+    }
+  },
+  {
+    "id": "ord-1003",
+    "receiptNumber": "NR-20261213-1003",
+    "createdAt": "2026-12-13T10:05:00.000Z",
+    "userId": "usr-steven",
+    "customerName": "Steven",
+    "customerPhone": "0812-3456-7890",
+    "customerAddress": "Jl. Jend. Sudirman Kav. 45, Jakarta Selatan",
+    "items": [
+      {
+        "productId": "prd-6",
+        "sku": "NR-005",
+        "name": "Tofu teriyaki bowl",
+        "category": "Bowl",
+        "unitPrice": 42000,
+        "quantity": 2,
+        "calories": 380,
+        "protein": 22
+      },
+      {
+        "productId": "prd-5",
+        "sku": "NR-019",
+        "name": "Egg avocado toast",
+        "category": "Snack",
+        "unitPrice": 35000,
+        "quantity": 1,
+        "calories": 350,
+        "protein": 16
+      }
+    ],
+    "packageId": "pkg-2mingguan",
+    "packageName": "Paket 2 Mingguan",
+    "packageDiscountPercent": 15,
+    "deliveryMethod": "antar",
+    "scheduleDate": "2026-12-14",
+    "scheduleSlot": "07:00 - 09:00",
+    "paymentMethod": "Tunai",
+    "paymentDetail": "Bayar di tempat (Tunai pas)",
+    "paymentStatus": "Lunas",
+    "orderStatus": "Siap / Diantar",
+    "pricing": {
+      "subtotal": 119000,
+      "subscriptionDiscount": 17850,
+      "couponDiscount": 0,
+      "totalDiscount": 17850,
+      "shippingFee": 0,
+      "tax": 11127,
+      "total": 112277
+    }
+  }
+]

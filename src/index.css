@@ -15,6 +15,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+.bg-botanical-doodle {
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='280' viewBox='0 0 280 280' fill='none'%3E%3Cg stroke='%231B7A43' stroke-opacity='0.075' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3C!-- Leaf branch top left --%3E%3Cpath d='M36 62c12-18 28-28 46-32-3 18-13 34-31 42-6 3-12 2-15-10Z'/%3E%3Cpath d='M36 62c14-10 27-20 39-29'/%3E%3Cpath d='M48 53c-1-6 1-11 4-15'/%3E%3Cpath d='M57 46c4 2 8 3 13 3'/%3E%3C!-- Chamomile flower top right --%3E%3Ccircle cx='216' cy='54' r='5'/%3E%3Cpath d='M216 49c-3-10 3-16 0-16s3 6 0 16Z'/%3E%3Cpath d='M216 59c-3 10 3 16 0 16s3-6 0-16Z'/%3E%3Cpath d='M211 54c-10-3-16 3-16 0s6 3 16 0Z'/%3E%3Cpath d='M221 54c10-3 16 3 16 0s-6 3-16 0Z'/%3E%3Cpath d='M212.5 50.5c-8-7-10-13-11.5-11.5s4.5 3.5 11.5 11.5Z'/%3E%3Cpath d='M219.5 57.5c8 7 10 13 11.5 11.5s-4.5-3.5-11.5-11.5Z'/%3E%3Cpath d='M219.5 50.5c7-8 13-10 11.5-11.5s-3.5 4.5-11.5 11.5Z'/%3E%3Cpath d='M212.5 57.5c-7 8-13 10-11.5 11.5s3.5-4.5 11.5-11.5Z'/%3E%3C!-- Rosemary sprig middle --%3E%3Cpath d='M132 102c-2 22-1 42 4 62'/%3E%3Cpath d='M131 114c-8-4-14-3-16 2 5 4 11 4 16-2Z'/%3E%3Cpath d='M131 116c9-5 15-4 17 1-5 4-11 4-17-1Z'/%3E%3Cpath d='M132 132c-9-4-15-2-17 3 6 4 12 3 17-3Z'/%3E%3Cpath d='M132 134c9-4 15-2 17 3-6 4-12 3-17-3Z'/%3E%3Cpath d='M134 150c-8-3-14-1-15 4 5 3 11 2 15-4Z'/%3E%3C!-- Simple blossom bottom left --%3E%3Cpath d='M62 214c0-7 6-12 10-7 4-5 10 0 10 7 6 2 6 10 0 12 2 6-5 11-10 6-5 5-12 0-10-6-6-2-6-10 0-12Z'/%3E%3Ccircle cx='72' cy='219' r='3.5'/%3E%3Cpath d='M72 229v19'/%3E%3Cpath d='M72 241c6-5 13-6 16-2-3 5-9 6-16 2Z'/%3E%3C!-- Twin leaves bottom right --%3E%3Cpath d='M208 212c14-12 30-14 42-8-4 15-16 26-34 26-6 0-10-10-8-18Z'/%3E%3Cpath d='M208 212c12-4 23-6 34-6'/%3E%3Cpath d='M202 222c-10-10-12-23-7-32 12 3 21 12 22 25 0 5-9 9-15 7Z'/%3E%3C!-- Tiny botanical buds & sparkles --%3E%3Cpath d='M145 36c3-4 8-5 12-3-1 5-5 8-10 8-2 0-3-3-2-5Z'/%3E%3Cpath d='M248 142c4-5 10-7 15-4-1 6-6 11-12 11-3 0-4-4-3-7Z'/%3E%3Ccircle cx='38' cy='144' r='2.5'/%3E%3Ccircle cx='182' cy='148' r='2'/%3E%3Ccircle cx='138' cy='248' r='2.5'/%3E%3Cpath d='M174 92c2-3 5-4 8-3-1 4-4 6-7 6-1 0-2-2-1-3Z'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 280px 280px;
+}
+
+.dark .bg-botanical-doodle {
+  background-color: #0d1310;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='280' viewBox='0 0 280 280' fill='none'%3E%3Cg stroke='%234ADE80' stroke-opacity='0.055' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M36 62c12-18 28-28 46-32-3 18-13 34-31 42-6 3-12 2-15-10Z'/%3E%3Cpath d='M36 62c14-10 27-20 39-29'/%3E%3Ccircle cx='216' cy='54' r='5'/%3E%3Cpath d='M216 49c-3-10 3-16 0-16s3 6 0 16Z'/%3E%3Cpath d='M216 59c-3 10 3 16 0 16s3-6 0-16Z'/%3E%3Cpath d='M211 54c-10-3-16 3-16 0s6 3 16 0Z'/%3E%3Cpath d='M221 54c10-3 16 3 16 0s-6 3-16 0Z'/%3E%3Cpath d='M132 102c-2 22-1 42 4 62'/%3E%3Cpath d='M131 114c-8-4-14-3-16 2 5 4 11 4 16-2Z'/%3E%3Cpath d='M131 116c9-5 15-4 17 1-5 4-11 4-17-1Z'/%3E%3Cpath d='M132 132c-9-4-15-2-17 3 6 4 12 3 17-3Z'/%3E%3Cpath d='M132 134c9-4 15-2 17 3-6 4-12 3-17-3Z'/%3E%3Cpath d='M62 214c0-7 6-12 10-7 4-5 10 0 10 7 6 2 6 10 0 12 2 6-5 11-10 6-5 5-12 0-10-6-6-2-6-10 0-12Z'/%3E%3Ccircle cx='72' cy='219' r='3.5'/%3E%3Cpath d='M208 212c14-12 30-14 42-8-4 15-16 26-34 26-6 0-10-10-8-18Z'/%3E%3Ccircle cx='38' cy='144' r='2.5'/%3E%3Ccircle cx='182' cy='148' r='2'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 280px 280px;
+}
+
 @media print {
   @page {
     margin: 12mm;

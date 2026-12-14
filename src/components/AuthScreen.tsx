@@ -43,7 +43,7 @@ export function AuthScreen() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F9F7] dark:bg-[#0D1310] flex flex-col justify-between px-4 py-8">
+    <div className="min-h-screen bg-white bg-botanical-doodle dark:bg-[#0D1310] flex flex-col justify-between px-4 py-8">
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between">
         <BrandLogo size="lg" />
         <button

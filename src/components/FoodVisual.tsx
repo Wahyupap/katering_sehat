@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { PRODUCT_IMAGES } from '../data/productImages';
 import { CardTone, ProductCategory } from '../types/pos';
 
 const TONE_CLASSES: Record<CardTone, { bg: string; icon: string }> = {
@@ -105,22 +107,40 @@ export function CategoryIcon({
 }
 
 export function FoodVisual({
+  productId,
+  name,
   category,
   tone,
   size = 'card',
 }: {
+  productId?: string;
+  name?: string;
   category: ProductCategory;
   tone: CardTone;
   size?: 'thumb' | 'card' | 'modal';
 }) {
   const palette = TONE_CLASSES[tone] ?? TONE_CLASSES.green;
+  const imageSrc = productId ? PRODUCT_IMAGES[productId] : undefined;
+  const [imgFailed, setImgFailed] = useState(false);
+
+  const showRealImage = Boolean(imageSrc) && !imgFailed;
 
   if (size === 'thumb') {
     return (
       <div
-        className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${palette.bg} ${palette.icon}`}
+        className={`w-10 h-10 rounded-lg overflow-hidden flex items-center justify-center shrink-0 ${palette.bg} ${palette.icon}`}
       >
-        <CategoryIcon category={category} className="w-5 h-5" />
+        {showRealImage ? (
+          <img
+            src={imageSrc}
+            alt={name ?? category}
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <CategoryIcon category={category} className="w-5 h-5" />
+        )}
       </div>
     );
   }
@@ -128,18 +148,38 @@ export function FoodVisual({
   if (size === 'modal') {
     return (
       <div
-        className={`w-full h-44 rounded-xl flex items-center justify-center ${palette.bg} ${palette.icon}`}
+        className={`w-full aspect-[4/3] max-h-60 rounded-xl overflow-hidden flex items-center justify-center ${palette.bg} ${palette.icon}`}
       >
-        <CategoryIcon category={category} className="w-20 h-20" />
+        {showRealImage ? (
+          <img
+            src={imageSrc}
+            alt={name ?? category}
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <CategoryIcon category={category} className="w-20 h-20" />
+        )}
       </div>
     );
   }
 
   return (
     <div
-      className={`w-full h-36 rounded-xl flex items-center justify-center transition-transform duration-200 group-hover:scale-[1.02] ${palette.bg} ${palette.icon}`}
+      className={`w-full aspect-[4/3] rounded-xl overflow-hidden flex items-center justify-center transition-transform duration-200 group-hover:scale-[1.02] ${palette.bg} ${palette.icon}`}
     >
-      <CategoryIcon category={category} className="w-14 h-14" />
+      {showRealImage ? (
+        <img
+          src={imageSrc}
+          alt={name ?? category}
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <CategoryIcon category={category} className="w-14 h-14" />
+      )}
     </div>
   );
 }

@@ -158,7 +158,7 @@ export function CustomerShell() {
   }, [orders, currentUser, historySort]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAF9] text-[#111815] dark:bg-[#0D1310] dark:text-[#EDF2EE] pb-24">
+    <div className="min-h-screen bg-white bg-botanical-doodle text-[#111815] dark:bg-[#0D1310] dark:text-[#EDF2EE] pb-24">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-[#E3ECE6] bg-white/95 backdrop-blur-sm dark:border-[#233229] dark:bg-[#111A15]/95">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6">
@@ -494,7 +494,12 @@ export function CustomerShell() {
                               onClick={() => setDetailProduct(product)}
                               className="w-full text-left"
                             >
-                              <FoodVisual category={product.category} tone={product.tone} />
+                              <FoodVisual
+                                productId={product.id}
+                                name={product.name}
+                                category={product.category}
+                                tone={product.tone}
+                              />
                               <div className="mt-3.5">
                                 <div className="flex items-center justify-between gap-2">
                                   <h3 className="text-base font-semibold text-[#111815] dark:text-[#EDF2EE] truncate">

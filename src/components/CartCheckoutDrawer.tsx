@@ -359,7 +359,13 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
                       className="flex items-center justify-between gap-3 p-3.5"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <FoodVisual category={product.category} tone={product.tone} size="thumb" />
+                        <FoodVisual
+                          productId={product.id}
+                          name={product.name}
+                          category={product.category}
+                          tone={product.tone}
+                          size="thumb"
+                        />
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-[#111815] dark:text-[#EDF2EE]">
                             {product.name}

@@ -275,7 +275,7 @@ export function AdminShell() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAF9] text-[#111815] dark:bg-[#0D1310] dark:text-[#EDF2EE] flex flex-col md:flex-row">
+    <div className="min-h-screen bg-white bg-botanical-doodle text-[#111815] dark:bg-[#0D1310] dark:text-[#EDF2EE] flex flex-col md:flex-row">
       {/* Sidebar */}
       <aside className="w-full md:w-60 shrink-0 border-b md:border-b-0 md:border-r border-[#E2EBE5] bg-[#F2F7F4] dark:border-[#223027] dark:bg-[#101814] flex flex-col justify-between p-4">
         <div>
@@ -608,6 +608,8 @@ export function AdminShell() {
                         <td className="py-3 pr-4">
                           <div className="flex items-center gap-3">
                             <FoodVisual
+                              productId={product.id}
+                              name={product.name}
                               category={product.category}
                               tone={product.tone}
                               size="thumb"

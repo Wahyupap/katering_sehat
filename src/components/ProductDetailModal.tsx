@@ -48,7 +48,13 @@ export function ProductDetailModal({ product, onClose, onAddToCart }: ProductDet
         </div>
 
         <div className="overflow-y-auto p-6 space-y-5">
-          <FoodVisual category={product.category} tone={product.tone} size="modal" />
+          <FoodVisual
+            productId={product.id}
+            name={product.name}
+            category={product.category}
+            tone={product.tone}
+            size="modal"
+          />
 
           <div>
             <p className="text-sm leading-relaxed text-[#42554A] dark:text-[#B5C7BC]">

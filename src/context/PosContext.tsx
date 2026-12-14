@@ -97,8 +97,6 @@ interface PosContextValue {
   resetDemoData: () => void;
 }
 
-const STORAGE_KEY = 'sajisehat_pos_state_v3';
-
 const DEFAULT_DRAFT: CheckoutDraft = {
   deliveryMethod: 'antar',
   scheduleDate: getTodayIsoDate(),
@@ -110,87 +108,29 @@ const DEFAULT_DRAFT: CheckoutDraft = {
 
 const PosContext = createContext<PosContextValue | undefined>(undefined);
 
-interface StoredState {
-  users: User[];
-  products: Product[];
-  packages: SubscriptionPackage[];
-  orders: Order[];
-  currentUserId: string | null;
-  theme: 'light' | 'dark';
-  cart?: CartItem[];
-  selectedPackageId?: string;
-  appliedCouponCode?: string;
-  checkoutDraft?: CheckoutDraft;
-}
-
-function loadInitialState(): StoredState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<StoredState>;
-      if (parsed.products && parsed.packages && parsed.users && parsed.orders) {
-        return {
-          users: parsed.users,
-          products: parsed.products,
-          packages: parsed.packages,
-          orders: parsed.orders,
-          currentUserId: parsed.currentUserId ?? null,
-          theme: parsed.theme === 'dark' ? 'dark' : 'light',
-          cart: parsed.cart,
-          selectedPackageId: parsed.selectedPackageId,
-          appliedCouponCode: parsed.appliedCouponCode,
-          checkoutDraft: parsed.checkoutDraft,
-        };
-      }
-    }
-  } catch {
-    // Fallback to static JSON seed
-  }
-
-  return {
-    users: usersSeed as User[],
-    products: productsSeed as Product[],
-    packages: packagesSeed as SubscriptionPackage[],
-    orders: ordersSeed as Order[],
-    currentUserId: null,
-    theme: 'light',
-  };
-}
+const INITIAL_PRODUCTS = productsSeed as Product[];
 
 export function PosProvider({ children }: { children: React.ReactNode }) {
-  const initial = useMemo(() => loadInitialState(), []);
-
-  const [theme, setTheme] = useState<'light' | 'dark'>(initial.theme);
-  const [users, setUsers] = useState<User[]>(initial.users);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(initial.currentUserId);
-  const [products, setProducts] = useState<Product[]>(initial.products);
-  const [packages, setPackages] = useState<SubscriptionPackage[]>(initial.packages);
-  const [orders, setOrders] = useState<Order[]>(initial.orders);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [users, setUsers] = useState<User[]>(usersSeed as User[]);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
+  const [packages, setPackages] = useState<SubscriptionPackage[]>(
+    packagesSeed as SubscriptionPackage[]
+  );
+  const [orders, setOrders] = useState<Order[]>(ordersSeed as Order[]);
   const [coupons] = useState<Coupon[]>(couponsSeed as Coupon[]);
 
-  const [cart, setCart] = useState<CartItem[]>(
-    initial.cart ??
-      [
-        { product: (initial.products as Product[])[0], quantity: 2 },
-        { product: (initial.products as Product[])[2], quantity: 1 },
-      ].filter((item) => Boolean(item.product) && item.product.stock > 0)
+  const [cart, setCart] = useState<CartItem[]>(() =>
+    [
+      { product: INITIAL_PRODUCTS[0], quantity: 2 },
+      { product: INITIAL_PRODUCTS[2], quantity: 1 },
+    ].filter((item) => Boolean(item.product) && item.product.stock > 0)
   );
 
-  const [selectedPackageId, setSelectedPackageId] = useState<string>(
-    initial.selectedPackageId ?? 'pkg-harian'
-  );
-  const [appliedCouponCode, setAppliedCouponCode] = useState<string>(
-    initial.appliedCouponCode ?? ''
-  );
-  const [checkoutDraft, setCheckoutDraft] = useState<CheckoutDraft>(() => {
-    const saved = initial.checkoutDraft;
-    if (!saved) return DEFAULT_DRAFT;
-    return {
-      ...DEFAULT_DRAFT,
-      ...saved,
-      scheduleDate: isPastDate(saved.scheduleDate) ? getTodayIsoDate() : saved.scheduleDate,
-    };
-  });
+  const [selectedPackageId, setSelectedPackageId] = useState<string>('pkg-harian');
+  const [appliedCouponCode, setAppliedCouponCode] = useState<string>('');
+  const [checkoutDraft, setCheckoutDraft] = useState<CheckoutDraft>(DEFAULT_DRAFT);
 
   const currentUser = useMemo(
     () => users.find((u) => u.id === currentUserId) ?? null,
@@ -205,37 +145,6 @@ export function PosProvider({ children }: { children: React.ReactNode }) {
       root.classList.remove('dark');
     }
   }, [theme]);
-
-  useEffect(() => {
-    try {
-      const payload: StoredState = {
-        users,
-        products,
-        packages,
-        orders,
-        currentUserId,
-        theme,
-        cart,
-        selectedPackageId,
-        appliedCouponCode,
-        checkoutDraft,
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [
-    users,
-    products,
-    packages,
-    orders,
-    currentUserId,
-    theme,
-    cart,
-    selectedPackageId,
-    appliedCouponCode,
-    checkoutDraft,
-  ]);
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
@@ -580,7 +489,6 @@ export function PosProvider({ children }: { children: React.ReactNode }) {
   };
 
   const resetDemoData = () => {
-    localStorage.removeItem(STORAGE_KEY);
     setUsers(usersSeed as User[]);
     setProducts(productsSeed as Product[]);
     setPackages(packagesSeed as SubscriptionPackage[]);
@@ -589,8 +497,8 @@ export function PosProvider({ children }: { children: React.ReactNode }) {
     setSelectedPackageId('pkg-harian');
     setCheckoutDraft(DEFAULT_DRAFT);
     setCart([
-      { product: (productsSeed as Product[])[0], quantity: 2 },
-      { product: (productsSeed as Product[])[2], quantity: 1 },
+      { product: INITIAL_PRODUCTS[0], quantity: 2 },
+      { product: INITIAL_PRODUCTS[2], quantity: 1 },
     ]);
   };
 

@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  Eye,
   History,
   LayoutGrid,
   LogOut,
@@ -34,6 +35,7 @@ import {
   formatRupiah,
   getDefaultDates,
 } from '../utils/pricing';
+import { AdminOrderDetailModal } from './AdminOrderDetailModal';
 import { AdminProductModal } from './AdminProductModal';
 import { BrandLogo } from './BrandLogo';
 import { FoodVisual } from './FoodVisual';
@@ -89,6 +91,7 @@ export function AdminShell() {
   const [historySort, setHistorySort] = useState<'newest' | 'oldest' | 'total-desc' | 'total-asc'>('newest');
 
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
+  const [detailOrder, setDetailOrder] = useState<Order | null>(null);
 
   // New package quick form state
   const [showPkgForm, setShowPkgForm] = useState(false);
@@ -862,83 +865,182 @@ export function AdminShell() {
           </section>
         )}
 
-        {/* PESANAN & JADWAL ANTI-BENTROK VIEW */}
+        {/* PESANAN & JADWAL SESI MAKAN VIEW */}
         {tab === 'pesanan' && (
           <section className="space-y-6">
-            {/* Schedule Conflict & Capacity Matrix */}
+            {/* Schedule List per Meal Session (Unlimited Slots) */}
             <div className="rounded-2xl border border-[#E2EBE5] bg-white p-5 sm:p-6 dark:border-[#24332A] dark:bg-[#131C17]">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <div>
                   <h2 className="text-base font-bold text-[#111815] dark:text-[#EDF2EE]">
-                    Matriks Jadwal Antar & Ambil (Anti-Bentrok)
+                    Jadwal Antar & Ambil per Sesi
                   </h2>
                   <p className="text-xs text-[#5C6B62] dark:text-[#9CB0A3]">
-                    Slot otomatis terkunci saat kapasitas penuh agar jadwal dapur tidak bentrok.
+                    Semua sesi tersedia tanpa batas kapasitas. Pantau daftar pelanggan di tiap sesi
+                    Sarapan, Makan Siang, dan Makan Malam beserta detail pesanannya.
                   </p>
                 </div>
-                <select
-                  value={scheduleDateFilter}
-                  onChange={(e) => setScheduleDateFilter(e.target.value)}
-                  className="rounded-xl border border-[#DCE5DF] bg-[#F8FAF9] px-3 py-2 text-xs font-semibold dark:border-[#26352C] dark:bg-[#0D1310]"
-                >
-                  {getDefaultDates().map((d) => (
-                    <option key={d.value} value={d.value}>
-                      {d.label}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-1.5">
+                    {getDefaultDates()
+                      .slice(0, 3)
+                      .map((d) => (
+                        <button
+                          key={d.value}
+                          type="button"
+                          onClick={() => setScheduleDateFilter(d.value)}
+                          className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                            scheduleDateFilter === d.value
+                              ? 'bg-[#EAF7EE] text-[#156C3B] dark:bg-[#142A1E] dark:text-[#4ADE80]'
+                              : 'bg-[#F1F5F2] text-[#5C6B62] hover:text-[#111815] dark:bg-[#1B2720] dark:text-[#9CB0A3]'
+                          }`}
+                        >
+                          {d.label.split(' (')[0]}
+                        </button>
+                      ))}
+                  </div>
+                  <input
+                    type="date"
+                    value={scheduleDateFilter}
+                    onChange={(e) => {
+                      if (e.target.value) setScheduleDateFilter(e.target.value);
+                    }}
+                    className="rounded-xl border border-[#DCE5DF] bg-[#F8FAF9] px-3 py-1.5 text-xs font-semibold text-[#111815] outline-none focus:border-[#1B7A43] dark:border-[#26352C] dark:bg-[#0D1310] dark:text-[#EDF2EE]"
+                    aria-label="Pilih tanggal jadwal"
+                  />
+                </div>
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
+                {/* Pengantaran (Antar) */}
                 <div className="rounded-xl border border-[#E8EFEA] bg-[#F8FAF9] p-4 dark:border-[#233229] dark:bg-[#0F1713]">
-                  <p className="text-xs font-semibold text-[#111815] dark:text-[#EDF2EE] mb-2.5">
-                    Slot Pengantaran (Antar)
-                  </p>
-                  <div className="space-y-2">
+                  <div className="mb-3 flex items-center justify-between">
+                    <p className="text-xs font-semibold text-[#111815] dark:text-[#EDF2EE]">
+                      Slot Pengantaran (Antar)
+                    </p>
+                    <span className="text-[11px] font-medium text-[#5C6B62] dark:text-[#9CB0A3]">
+                      {formatIndonesianDate(scheduleDateFilter)}
+                    </span>
+                  </div>
+                  <div className="space-y-3">
                     {antarSlots.map((s) => (
                       <div
                         key={s.slot}
-                        className="flex items-center justify-between text-xs rounded-lg bg-white px-3 py-2 border border-[#E8EFEA] dark:bg-[#16211B] dark:border-[#24332A]"
+                        className="rounded-xl border border-[#E8EFEA] bg-white p-3 dark:border-[#24332A] dark:bg-[#16211B]"
                       >
-                        <span className="font-medium tabular-nums">
-                          {s.slot} ({s.label})
-                        </span>
-                        <span
-                          className={`font-semibold tabular-nums ${
-                            s.isFull
-                              ? 'text-[#A62828] dark:text-[#F87171]'
-                              : 'text-[#1B7A43] dark:text-[#4ADE80]'
-                          }`}
-                        >
-                          {s.booked}/{s.capacity} terisi {s.isFull ? '· Penuh' : ''}
-                        </span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold tabular-nums text-[#111815] dark:text-[#EDF2EE]">
+                            {s.slot} ({s.label})
+                          </span>
+                          <span className="rounded-md bg-[#EAF7EE] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#156C3B] dark:bg-[#142A1E] dark:text-[#4ADE80]">
+                            {s.booked} pesanan
+                          </span>
+                        </div>
+
+                        {s.orders.length === 0 ? (
+                          <p className="mt-2 text-[11px] text-[#7A8980] dark:text-[#7E9286]">
+                            Belum ada pelanggan pada sesi ini.
+                          </p>
+                        ) : (
+                          <div className="mt-2.5 space-y-2 border-t border-[#F0F4F1] pt-2.5 dark:border-[#202D25]">
+                            {s.orders.map((ord) => {
+                              const totalMenuPortions = ord.items.reduce(
+                                (sum, item) => sum + item.quantity,
+                                0
+                              );
+                              return (
+                                <div
+                                  key={ord.id}
+                                  className="flex items-center justify-between gap-2 rounded-lg bg-[#F8FAF9] px-3 py-2 dark:bg-[#101814]"
+                                >
+                                  <div className="min-w-0">
+                                    <p className="truncate text-xs font-semibold text-[#111815] dark:text-[#EDF2EE]">
+                                      {ord.customerName}
+                                    </p>
+                                    <p className="truncate text-[11px] text-[#5C6B62] dark:text-[#9CB0A3] tabular-nums">
+                                      {ord.receiptNumber} · {totalMenuPortions} porsi · {ord.orderStatus}
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDetailOrder(ord)}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[#DCE5DF] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1B7A43] hover:bg-[#EAF7EE] whitespace-nowrap shrink-0 dark:border-[#26352C] dark:bg-[#16211B] dark:text-[#4ADE80] dark:hover:bg-[#1E3326]"
+                                  >
+                                    <Eye className="h-3 w-3" />
+                                    <span>Detail</span>
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
                 </div>
 
+                {/* Ambil Sendiri (Pickup) */}
                 <div className="rounded-xl border border-[#E8EFEA] bg-[#F8FAF9] p-4 dark:border-[#233229] dark:bg-[#0F1713]">
-                  <p className="text-xs font-semibold text-[#111815] dark:text-[#EDF2EE] mb-2.5">
-                    Slot Ambil Sendiri (Pickup)
-                  </p>
-                  <div className="space-y-2">
+                  <div className="mb-3 flex items-center justify-between">
+                    <p className="text-xs font-semibold text-[#111815] dark:text-[#EDF2EE]">
+                      Slot Ambil Sendiri (Pickup)
+                    </p>
+                    <span className="text-[11px] font-medium text-[#5C6B62] dark:text-[#9CB0A3]">
+                      {formatIndonesianDate(scheduleDateFilter)}
+                    </span>
+                  </div>
+                  <div className="space-y-3">
                     {ambilSlots.map((s) => (
                       <div
                         key={s.slot}
-                        className="flex items-center justify-between text-xs rounded-lg bg-white px-3 py-2 border border-[#E8EFEA] dark:bg-[#16211B] dark:border-[#24332A]"
+                        className="rounded-xl border border-[#E8EFEA] bg-white p-3 dark:border-[#24332A] dark:bg-[#16211B]"
                       >
-                        <span className="font-medium tabular-nums">
-                          {s.slot} ({s.label})
-                        </span>
-                        <span
-                          className={`font-semibold tabular-nums ${
-                            s.isFull
-                              ? 'text-[#A62828] dark:text-[#F87171]'
-                              : 'text-[#1B7A43] dark:text-[#4ADE80]'
-                          }`}
-                        >
-                          {s.booked}/{s.capacity} terisi {s.isFull ? '· Penuh' : ''}
-                        </span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold tabular-nums text-[#111815] dark:text-[#EDF2EE]">
+                            {s.slot} ({s.label})
+                          </span>
+                          <span className="rounded-md bg-[#EAF7EE] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#156C3B] dark:bg-[#142A1E] dark:text-[#4ADE80]">
+                            {s.booked} pesanan
+                          </span>
+                        </div>
+
+                        {s.orders.length === 0 ? (
+                          <p className="mt-2 text-[11px] text-[#7A8980] dark:text-[#7E9286]">
+                            Belum ada pelanggan pada sesi ini.
+                          </p>
+                        ) : (
+                          <div className="mt-2.5 space-y-2 border-t border-[#F0F4F1] pt-2.5 dark:border-[#202D25]">
+                            {s.orders.map((ord) => {
+                              const totalMenuPortions = ord.items.reduce(
+                                (sum, item) => sum + item.quantity,
+                                0
+                              );
+                              return (
+                                <div
+                                  key={ord.id}
+                                  className="flex items-center justify-between gap-2 rounded-lg bg-[#F8FAF9] px-3 py-2 dark:bg-[#101814]"
+                                >
+                                  <div className="min-w-0">
+                                    <p className="truncate text-xs font-semibold text-[#111815] dark:text-[#EDF2EE]">
+                                      {ord.customerName}
+                                    </p>
+                                    <p className="truncate text-[11px] text-[#5C6B62] dark:text-[#9CB0A3] tabular-nums">
+                                      {ord.receiptNumber} · {totalMenuPortions} porsi · {ord.orderStatus}
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDetailOrder(ord)}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[#DCE5DF] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1B7A43] hover:bg-[#EAF7EE] whitespace-nowrap shrink-0 dark:border-[#26352C] dark:bg-[#16211B] dark:text-[#4ADE80] dark:hover:bg-[#1E3326]"
+                                  >
+                                    <Eye className="h-3 w-3" />
+                                    <span>Detail</span>
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -1064,14 +1166,24 @@ export function AdminShell() {
                         </select>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setReceiptOrder(ord)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE5DF] px-3 py-1.5 text-xs font-semibold text-[#111815] hover:bg-[#F2F6F3] dark:border-[#26352C] dark:text-[#EDF2EE] dark:hover:bg-[#1C2A22]"
-                      >
-                        <Receipt className="h-3.5 w-3.5" />
-                        Lihat Struk
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setDetailOrder(ord)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE5DF] px-3 py-1.5 text-xs font-semibold text-[#1B7A43] hover:bg-[#EAF7EE] dark:border-[#26352C] dark:text-[#4ADE80] dark:hover:bg-[#142A1E]"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          Detail
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setReceiptOrder(ord)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE5DF] px-3 py-1.5 text-xs font-semibold text-[#111815] hover:bg-[#F2F6F3] dark:border-[#26352C] dark:text-[#EDF2EE] dark:hover:bg-[#1C2A22]"
+                        >
+                          <Receipt className="h-3.5 w-3.5" />
+                          Lihat Struk
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -1204,6 +1316,12 @@ export function AdminShell() {
         editingProduct={editingProduct}
         onClose={() => setProductModalOpen(false)}
         onSave={handleSaveProduct}
+      />
+
+      <AdminOrderDetailModal
+        order={detailOrder}
+        onClose={() => setDetailOrder(null)}
+        onOpenReceipt={(ord) => setReceiptOrder(ord)}
       />
 
       <ReceiptModal order={receiptOrder} onClose={() => setReceiptOrder(null)} />

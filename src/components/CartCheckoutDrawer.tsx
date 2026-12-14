@@ -103,18 +103,6 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
 
   const dateInvalid = isPastDate(scheduleDate);
   const slots = getSlotAvailability(scheduleDate, deliveryMethod);
-  const allSlotsFull = slots.every((s) => s.isFull);
-  const selectedSlotInfo = slots.find((s) => s.slot === scheduleSlot);
-  const selectedSlotFull = !selectedSlotInfo || selectedSlotInfo.isFull;
-
-  useEffect(() => {
-    if (selectedSlotFull && !allSlotsFull) {
-      const firstOpen = slots.find((s) => !s.isFull);
-      if (firstOpen) {
-        setScheduleSlot(firstOpen.slot);
-      }
-    }
-  }, [scheduleDate, deliveryMethod, slots, selectedSlotFull, allSlotsFull]);
 
   if (!open) return null;
 
@@ -182,10 +170,6 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
 
     if (dateInvalid) {
       setCheckoutError('Tanggal jadwal tidak boleh di masa lalu. Pilih hari ini atau tanggal mendatang.');
-      return;
-    }
-    if (allSlotsFull || selectedSlotFull) {
-      setCheckoutError('Maaf, jadwal yang dipilih sudah penuh. Pilih slot atau tanggal lain.');
       return;
     }
     if (!customerName.trim() || !customerPhone.trim()) {
@@ -535,10 +519,10 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
                 )}
               </section>
 
-              {/* Antar / Ambil & Jadwal Anti-Bentrok */}
+              {/* Antar / Ambil & Jadwal */}
               <section className="space-y-3">
                 <h3 className="text-sm font-semibold text-[#111815] dark:text-[#EDF2EE]">
-                  Metode Pengambilan & Jadwal Anti-Bentrok
+                  Metode Pengambilan & Jadwal
                 </h3>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <button
@@ -643,9 +627,8 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
                       className="w-full rounded-xl border border-[#DCE5DF] bg-[#F8FAF9] px-3 py-2 text-xs font-medium text-[#111815] outline-none focus:border-[#1B7A43] dark:border-[#26352C] dark:bg-[#0F1713] dark:text-[#EDF2EE]"
                     >
                       {slots.map((s) => (
-                        <option key={s.slot} value={s.slot} disabled={s.isFull}>
-                          {s.slot} ({s.label}) —{' '}
-                          {s.isFull ? 'Penuh' : `${s.booked}/${s.capacity} terisi`}
+                        <option key={s.slot} value={s.slot}>
+                          {s.slot} ({s.label}){s.booked > 0 ? ` — ${s.booked} pesanan` : ' — Tersedia'}
                         </option>
                       ))}
                     </select>
@@ -656,17 +639,6 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
                   <div className="flex items-center gap-2 rounded-xl border border-[#F2C6C6] bg-[#FCEEEE] px-3.5 py-2.5 text-xs font-medium text-[#A62828] dark:border-[#5C2626] dark:bg-[#2F1819] dark:text-[#F87171]">
                     <AlertTriangle className="h-4 w-4 shrink-0" />
                     <span>Tanggal yang dipilih sudah lewat. Silakan pilih mulai {formatIndonesianDate(todayIso)}.</span>
-                  </div>
-                )}
-
-                {!dateInvalid && (allSlotsFull || selectedSlotFull) && (
-                  <div className="flex items-center gap-2 rounded-xl border border-[#F2C6C6] bg-[#FCEEEE] px-3.5 py-2.5 text-xs font-medium text-[#A62828] dark:border-[#5C2626] dark:bg-[#2F1819] dark:text-[#F87171]">
-                    <AlertTriangle className="h-4 w-4 shrink-0" />
-                    <span>
-                      {allSlotsFull
-                        ? 'Maaf, seluruh jadwal pada tanggal ini sudah penuh. Silakan pilih tanggal lain.'
-                        : 'Maaf, jadwal slot waktu ini sudah penuh.'}
-                    </span>
                   </div>
                 )}
 
@@ -913,7 +885,7 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
             <div className="border-t border-[#E8EFEA] bg-white px-5 py-4 sm:px-6 dark:border-[#233229] dark:bg-[#131C17]">
               <button
                 type="submit"
-                disabled={dateInvalid || allSlotsFull || selectedSlotFull}
+                disabled={dateInvalid}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1B7A43] px-5 py-3 text-sm font-semibold text-white hover:bg-[#156235] disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
               >
                 <CheckCircle2 className="h-4 w-4" />

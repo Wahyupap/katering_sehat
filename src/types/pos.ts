@@ -124,8 +124,7 @@ export interface SlotAvailability {
   slot: string;
   label: string;
   booked: number;
-  capacity: number;
-  isFull: boolean;
+  orders: Order[];
 }
 
 export interface CheckoutDraft {

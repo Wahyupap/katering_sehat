@@ -82,7 +82,8 @@ export function AuthScreen() {
             <div className="flex items-start gap-3">
               <CalendarCheck2 className="h-4 w-4 text-[#1B7A43] dark:text-[#4ADE80] mt-0.5 shrink-0" />
               <p className="text-xs leading-relaxed text-[#2E4638] dark:text-[#B9CFC1]">
-                Penjadwalan antar dan ambil sendiri tercatat rapi dengan kuota slot anti-bentrok.
+                Penjadwalan antar dan ambil sendiri tercatat rapi per sesi Sarapan, Makan Siang,
+                dan Makan Malam.
               </p>
             </div>
             <div className="flex items-start gap-3">

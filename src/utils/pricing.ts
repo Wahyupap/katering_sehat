@@ -109,22 +109,20 @@ export function computeSlotAvailability(
   date: string,
   method: DeliveryMethod
 ): SlotAvailability[] {
-  const capacity = method === 'antar' ? 3 : 4;
   return SCHEDULE_SLOTS.map(({ slot, label }) => {
-    const booked = orders.filter(
-      (ord) =>
-        ord.scheduleDate === date &&
-        ord.deliveryMethod === method &&
-        ord.scheduleSlot === slot &&
-        ord.orderStatus !== 'Dibatalkan'
-    ).length;
+    const matchedOrders = orders.filter((ord) => {
+      if (ord.orderStatus === 'Dibatalkan') return false;
+      if (ord.deliveryMethod !== method || ord.scheduleSlot !== slot) return false;
+      const startDate = ord.scheduleDate;
+      const endDate = ord.scheduleEndDate ?? ord.scheduleDate;
+      return date >= startDate && date <= endDate;
+    });
 
     return {
       slot,
       label,
-      booked,
-      capacity,
-      isFull: booked >= capacity,
+      booked: matchedOrders.length,
+      orders: matchedOrders,
     };
   });
 }

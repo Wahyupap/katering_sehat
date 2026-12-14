@@ -448,10 +448,10 @@ export function PosProvider({ children }: { children: React.ReactNode }) {
 
     const slots = computeSlotAvailability(orders, payload.scheduleDate, payload.deliveryMethod);
     const chosenSlot = slots.find((s) => s.slot === payload.scheduleSlot);
-    if (!chosenSlot || chosenSlot.isFull) {
+    if (!chosenSlot) {
       return {
         ok: false,
-        message: 'Slot jadwal yang dipilih sudah penuh. Silakan pilih slot waktu lain.',
+        message: 'Slot jadwal tidak valid. Silakan pilih slot waktu yang tersedia.',
       };
     }
 

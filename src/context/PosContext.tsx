@@ -6,6 +6,7 @@ import couponsSeed from '../data/coupons.json';
 import ordersSeed from '../data/orders.json';
 import {
   CartItem,
+  CheckoutDraft,
   Coupon,
   DeliveryMethod,
   Order,
@@ -20,8 +21,11 @@ import {
 } from '../types/pos';
 import {
   calculatePriceBreakdown,
+  calculateSubscriptionEndDate,
   computeSlotAvailability,
   deriveProductStatus,
+  getTodayIsoDate,
+  isPastDate,
 } from '../utils/pricing';
 
 interface CheckoutPayload {
@@ -79,6 +83,10 @@ interface PosContextValue {
   clearCart: () => void;
   getCartPricing: (deliveryMethod: DeliveryMethod, includeTax?: boolean) => PriceBreakdown;
 
+  checkoutDraft: CheckoutDraft;
+  saveCheckoutDraft: (partial: Partial<CheckoutDraft>, markSavedAt?: boolean) => void;
+  clearCheckoutDraft: () => void;
+
   orders: Order[];
   getSlotAvailability: (date: string, method: DeliveryMethod) => SlotAvailability[];
   placeOrder: (payload: CheckoutPayload) => { ok: boolean; order?: Order; message?: string };
@@ -89,7 +97,16 @@ interface PosContextValue {
   resetDemoData: () => void;
 }
 
-const STORAGE_KEY = 'nourish_pos_state_v1';
+const STORAGE_KEY = 'sajisehat_pos_state_v3';
+
+const DEFAULT_DRAFT: CheckoutDraft = {
+  deliveryMethod: 'antar',
+  scheduleDate: getTodayIsoDate(),
+  scheduleSlot: '11:00 - 13:00',
+  paymentMethod: 'QRIS',
+  notes: '',
+  includeTax: true,
+};
 
 const PosContext = createContext<PosContextValue | undefined>(undefined);
 
@@ -100,6 +117,10 @@ interface StoredState {
   orders: Order[];
   currentUserId: string | null;
   theme: 'light' | 'dark';
+  cart?: CartItem[];
+  selectedPackageId?: string;
+  appliedCouponCode?: string;
+  checkoutDraft?: CheckoutDraft;
 }
 
 function loadInitialState(): StoredState {
@@ -115,6 +136,10 @@ function loadInitialState(): StoredState {
           orders: parsed.orders,
           currentUserId: parsed.currentUserId ?? null,
           theme: parsed.theme === 'dark' ? 'dark' : 'light',
+          cart: parsed.cart,
+          selectedPackageId: parsed.selectedPackageId,
+          appliedCouponCode: parsed.appliedCouponCode,
+          checkoutDraft: parsed.checkoutDraft,
         };
       }
     }
@@ -143,13 +168,29 @@ export function PosProvider({ children }: { children: React.ReactNode }) {
   const [orders, setOrders] = useState<Order[]>(initial.orders);
   const [coupons] = useState<Coupon[]>(couponsSeed as Coupon[]);
 
-  const [cart, setCart] = useState<CartItem[]>([
-    { product: (initial.products as Product[])[0], quantity: 2 },
-    { product: (initial.products as Product[])[2], quantity: 1 },
-  ].filter((item) => Boolean(item.product) && item.product.stock > 0));
+  const [cart, setCart] = useState<CartItem[]>(
+    initial.cart ??
+      [
+        { product: (initial.products as Product[])[0], quantity: 2 },
+        { product: (initial.products as Product[])[2], quantity: 1 },
+      ].filter((item) => Boolean(item.product) && item.product.stock > 0)
+  );
 
-  const [selectedPackageId, setSelectedPackageId] = useState<string>('pkg-harian');
-  const [appliedCouponCode, setAppliedCouponCode] = useState<string>('');
+  const [selectedPackageId, setSelectedPackageId] = useState<string>(
+    initial.selectedPackageId ?? 'pkg-harian'
+  );
+  const [appliedCouponCode, setAppliedCouponCode] = useState<string>(
+    initial.appliedCouponCode ?? ''
+  );
+  const [checkoutDraft, setCheckoutDraft] = useState<CheckoutDraft>(() => {
+    const saved = initial.checkoutDraft;
+    if (!saved) return DEFAULT_DRAFT;
+    return {
+      ...DEFAULT_DRAFT,
+      ...saved,
+      scheduleDate: isPastDate(saved.scheduleDate) ? getTodayIsoDate() : saved.scheduleDate,
+    };
+  });
 
   const currentUser = useMemo(
     () => users.find((u) => u.id === currentUserId) ?? null,
@@ -174,12 +215,27 @@ export function PosProvider({ children }: { children: React.ReactNode }) {
         orders,
         currentUserId,
         theme,
+        cart,
+        selectedPackageId,
+        appliedCouponCode,
+        checkoutDraft,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Ignore storage quota errors
     }
-  }, [users, products, packages, orders, currentUserId, theme]);
+  }, [
+    users,
+    products,
+    packages,
+    orders,
+    currentUserId,
+    theme,
+    cart,
+    selectedPackageId,
+    appliedCouponCode,
+    checkoutDraft,
+  ]);
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
@@ -342,7 +398,10 @@ export function PosProvider({ children }: { children: React.ReactNode }) {
     if (!found) {
       return { ok: false, message: 'Kode kupon tidak ditemukan atau sudah tidak berlaku.' };
     }
-    const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+    const selectedPackage = packages.find((p) => p.id === selectedPackageId);
+    const durationDays = selectedPackage?.durationDays ?? 1;
+    const subtotal =
+      cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0) * durationDays;
     if (subtotal < found.minSubtotal) {
       return {
         ok: false,
@@ -382,6 +441,9 @@ export function PosProvider({ children }: { children: React.ReactNode }) {
     }
     if (payload.deliveryMethod === 'antar' && !payload.customerAddress.trim()) {
       return { ok: false, message: 'Alamat pengantaran wajib diisi.' };
+    }
+    if (isPastDate(payload.scheduleDate)) {
+      return { ok: false, message: 'Tanggal jadwal tidak boleh di masa lalu.' };
     }
 
     const slots = computeSlotAvailability(orders, payload.scheduleDate, payload.deliveryMethod);
@@ -428,7 +490,7 @@ export function PosProvider({ children }: { children: React.ReactNode }) {
       customerPhone: payload.customerPhone.trim(),
       customerAddress:
         payload.deliveryMethod === 'ambil'
-          ? 'Ambil di Dapur Pusat Nourish, Kemang'
+          ? 'Ambil di Dapur Pusat SajiSehat, Kemang'
           : payload.customerAddress.trim(),
       notes: payload.notes?.trim() || undefined,
       items: cart.map((item) => ({
@@ -443,10 +505,15 @@ export function PosProvider({ children }: { children: React.ReactNode }) {
       })),
       packageId: selectedPackage?.id ?? 'pkg-harian',
       packageName: selectedPackage?.name ?? 'Paket Harian',
+      packageDurationDays: selectedPackage?.durationDays ?? 1,
       packageDiscountPercent: selectedPackage?.discountPercent ?? 0,
       couponCode: pricing.couponDiscount > 0 ? appliedCoupon?.code : undefined,
       deliveryMethod: payload.deliveryMethod,
       scheduleDate: payload.scheduleDate,
+      scheduleEndDate:
+        (selectedPackage?.durationDays ?? 1) > 1
+          ? calculateSubscriptionEndDate(payload.scheduleDate, selectedPackage?.durationDays ?? 1)
+          : undefined,
       scheduleSlot: payload.scheduleSlot,
       paymentMethod: payload.paymentMethod,
       paymentDetail: payload.paymentDetail,
@@ -500,6 +567,18 @@ export function PosProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const saveCheckoutDraft = (partial: Partial<CheckoutDraft>, markSavedAt = false) => {
+    setCheckoutDraft((prev) => ({
+      ...prev,
+      ...partial,
+      ...(markSavedAt ? { savedAt: new Date().toISOString() } : {}),
+    }));
+  };
+
+  const clearCheckoutDraft = () => {
+    setCheckoutDraft(DEFAULT_DRAFT);
+  };
+
   const resetDemoData = () => {
     localStorage.removeItem(STORAGE_KEY);
     setUsers(usersSeed as User[]);
@@ -508,6 +587,7 @@ export function PosProvider({ children }: { children: React.ReactNode }) {
     setOrders(ordersSeed as Order[]);
     setAppliedCouponCode('');
     setSelectedPackageId('pkg-harian');
+    setCheckoutDraft(DEFAULT_DRAFT);
     setCart([
       { product: (productsSeed as Product[])[0], quantity: 2 },
       { product: (productsSeed as Product[])[2], quantity: 1 },
@@ -544,6 +624,9 @@ export function PosProvider({ children }: { children: React.ReactNode }) {
         removeFromCart,
         clearCart,
         getCartPricing,
+        checkoutDraft,
+        saveCheckoutDraft,
+        clearCheckoutDraft,
         orders,
         getSlotAvailability,
         placeOrder,

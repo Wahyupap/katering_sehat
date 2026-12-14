@@ -72,6 +72,8 @@ export type PaymentStatus = 'Lunas' | 'Menunggu Verifikasi';
 export type OrderStatus = 'Menunggu' | 'Diproses' | 'Siap / Diantar' | 'Selesai' | 'Dibatalkan';
 
 export interface PriceBreakdown {
+  dailySubtotal: number;
+  durationDays: number;
   subtotal: number;
   subscriptionDiscount: number;
   couponDiscount: number;
@@ -104,10 +106,12 @@ export interface Order {
   items: OrderItemSnapshot[];
   packageId: string;
   packageName: string;
+  packageDurationDays?: number;
   packageDiscountPercent: number;
   couponCode?: string;
   deliveryMethod: DeliveryMethod;
   scheduleDate: string;
+  scheduleEndDate?: string;
   scheduleSlot: string;
   paymentMethod: PaymentMethod;
   paymentDetail?: string;
@@ -122,4 +126,14 @@ export interface SlotAvailability {
   booked: number;
   capacity: number;
   isFull: boolean;
+}
+
+export interface CheckoutDraft {
+  deliveryMethod: DeliveryMethod;
+  scheduleDate: string;
+  scheduleSlot: string;
+  paymentMethod: PaymentMethod;
+  notes: string;
+  includeTax: boolean;
+  savedAt?: string;
 }

@@ -6,7 +6,6 @@ import {
   Download,
   History,
   LayoutGrid,
-  Leaf,
   LogOut,
   Moon,
   Pencil,
@@ -29,8 +28,14 @@ import {
   ProductStatus,
   SubscriptionPackage,
 } from '../types/pos';
-import { formatCompactRupiah, formatRupiah, getDefaultDates } from '../utils/pricing';
+import {
+  formatCompactRupiah,
+  formatIndonesianDate,
+  formatRupiah,
+  getDefaultDates,
+} from '../utils/pricing';
 import { AdminProductModal } from './AdminProductModal';
+import { BrandLogo } from './BrandLogo';
 import { FoodVisual } from './FoodVisual';
 import { ReceiptModal } from './ReceiptModal';
 
@@ -74,11 +79,14 @@ export function AdminShell() {
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
+  const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState<'Semua' | OrderStatus>('Semua');
+  const [orderPaymentFilter, setOrderPaymentFilter] = useState<'Semua' | 'Lunas' | 'Menunggu Verifikasi'>('Semua');
   const [scheduleDateFilter, setScheduleDateFilter] = useState<string>(getDefaultDates()[0].value);
 
   const [historySearch, setHistorySearch] = useState('');
   const [historyPaymentFilter, setHistoryPaymentFilter] = useState<'Semua' | PaymentMethod>('Semua');
+  const [historySort, setHistorySort] = useState<'newest' | 'oldest' | 'total-desc' | 'total-asc'>('newest');
 
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
 
@@ -138,8 +146,9 @@ export function AdminShell() {
     const map: Record<ProductCategory, number> = { Bowl: 0, Salad: 0, Jus: 0, Snack: 0 };
     for (const ord of orders) {
       if (ord.orderStatus === 'Dibatalkan') continue;
+      const days = ord.packageDurationDays ?? ord.pricing.durationDays ?? 1;
       for (const item of ord.items) {
-        map[item.category] = (map[item.category] ?? 0) + item.unitPrice * item.quantity;
+        map[item.category] = (map[item.category] ?? 0) + item.unitPrice * item.quantity * days;
       }
     }
     const maxVal = Math.max(1, ...Object.values(map));
@@ -151,25 +160,50 @@ export function AdminShell() {
   }, [orders]);
 
   const filteredOrders = useMemo(() => {
-    return orders.filter((o) => {
-      if (orderStatusFilter !== 'Semua' && o.orderStatus !== orderStatusFilter) return false;
-      return true;
-    });
-  }, [orders, orderStatusFilter]);
+    const q = orderSearch.trim().toLowerCase();
+    return orders
+      .filter((o) => {
+        if (orderStatusFilter !== 'Semua' && o.orderStatus !== orderStatusFilter) return false;
+        if (orderPaymentFilter !== 'Semua' && o.paymentStatus !== orderPaymentFilter) return false;
+        if (q) {
+          return (
+            o.receiptNumber.toLowerCase().includes(q) ||
+            o.customerName.toLowerCase().includes(q) ||
+            o.scheduleDate.includes(q) ||
+            o.items.some((i) => i.name.toLowerCase().includes(q))
+          );
+        }
+        return true;
+      })
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [orders, orderSearch, orderStatusFilter, orderPaymentFilter]);
 
   const filteredHistory = useMemo(() => {
     const q = historySearch.trim().toLowerCase();
-    return orders.filter((o) => {
-      if (historyPaymentFilter !== 'Semua' && o.paymentMethod !== historyPaymentFilter) return false;
-      if (q) {
-        return (
-          o.receiptNumber.toLowerCase().includes(q) ||
-          o.customerName.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-  }, [orders, historySearch, historyPaymentFilter]);
+    return orders
+      .filter((o) => {
+        if (historyPaymentFilter !== 'Semua' && o.paymentMethod !== historyPaymentFilter) return false;
+        if (q) {
+          return (
+            o.receiptNumber.toLowerCase().includes(q) ||
+            o.customerName.toLowerCase().includes(q)
+          );
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (historySort === 'newest') {
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        }
+        if (historySort === 'oldest') {
+          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        }
+        if (historySort === 'total-desc') {
+          return b.pricing.total - a.pricing.total;
+        }
+        return a.pricing.total - b.pricing.total;
+      });
+  }, [orders, historySearch, historyPaymentFilter, historySort]);
 
   const antarSlots = getSlotAvailability(scheduleDateFilter, 'antar');
   const ambilSlots = getSlotAvailability(scheduleDateFilter, 'ambil');
@@ -224,7 +258,7 @@ export function AdminShell() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'riwayat-transaksi-nourish.csv';
+    a.download = 'riwayat-transaksi-sajisehat.csv';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -243,12 +277,7 @@ export function AdminShell() {
       <aside className="w-full md:w-60 shrink-0 border-b md:border-b-0 md:border-r border-[#E2EBE5] bg-[#F2F7F4] dark:border-[#223027] dark:bg-[#101814] flex flex-col justify-between p-4">
         <div>
           <div className="flex items-center justify-between px-2 py-2">
-            <div className="flex items-center gap-2">
-              <Leaf className="h-5 w-5 text-[#1B7A43] dark:text-[#4ADE80]" />
-              <span className="text-lg font-bold tracking-tight text-[#111815] dark:text-[#EDF2EE]">
-                Nourish
-              </span>
-            </div>
+            <BrandLogo size="md" />
           </div>
 
           <nav className="mt-4 flex md:flex-col gap-1 overflow-x-auto pb-1 md:pb-0">
@@ -923,20 +952,50 @@ export function AdminShell() {
                 <h2 className="text-base font-bold text-[#111815] dark:text-[#EDF2EE]">
                   Kelola Pesanan Pelanggan
                 </h2>
-                <select
-                  value={orderStatusFilter}
-                  onChange={(e) => setOrderStatusFilter(e.target.value as 'Semua' | OrderStatus)}
-                  className="rounded-xl border border-[#DCE5DF] bg-[#F8FAF9] px-3 py-2 text-xs font-semibold dark:border-[#26352C] dark:bg-[#0D1310]"
-                >
-                  <option value="Semua">Semua Status</option>
-                  <option value="Menunggu">Menunggu</option>
-                  <option value="Diproses">Diproses</option>
-                  <option value="Siap / Diantar">Siap / Diantar</option>
-                  <option value="Selesai">Selesai</option>
-                  <option value="Dibatalkan">Dibatalkan</option>
-                </select>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7A71]" />
+                    <input
+                      type="text"
+                      value={orderSearch}
+                      onChange={(e) => setOrderSearch(e.target.value)}
+                      placeholder="Cari nama, struk, tanggal..."
+                      className="rounded-xl border border-[#DCE5DF] bg-[#F8FAF9] py-2 pl-8 pr-3 text-xs outline-none focus:border-[#1B7A43] dark:border-[#26352C] dark:bg-[#0D1310]"
+                    />
+                  </div>
+                  <select
+                    value={orderPaymentFilter}
+                    onChange={(e) =>
+                      setOrderPaymentFilter(
+                        e.target.value as 'Semua' | 'Lunas' | 'Menunggu Verifikasi'
+                      )
+                    }
+                    className="rounded-xl border border-[#DCE5DF] bg-[#F8FAF9] px-3 py-2 text-xs font-semibold dark:border-[#26352C] dark:bg-[#0D1310]"
+                  >
+                    <option value="Semua">Semua Pembayaran</option>
+                    <option value="Lunas">Sudah Bayar (Lunas)</option>
+                    <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+                  </select>
+                  <select
+                    value={orderStatusFilter}
+                    onChange={(e) => setOrderStatusFilter(e.target.value as 'Semua' | OrderStatus)}
+                    className="rounded-xl border border-[#DCE5DF] bg-[#F8FAF9] px-3 py-2 text-xs font-semibold dark:border-[#26352C] dark:bg-[#0D1310]"
+                  >
+                    <option value="Semua">Semua Status Order</option>
+                    <option value="Menunggu">Menunggu</option>
+                    <option value="Diproses">Diproses</option>
+                    <option value="Siap / Diantar">Siap / Diantar</option>
+                    <option value="Selesai">Selesai</option>
+                    <option value="Dibatalkan">Dibatalkan</option>
+                  </select>
+                </div>
               </div>
 
+              {filteredOrders.length === 0 ? (
+                <p className="py-8 text-center text-xs text-[#5C6B62] dark:text-[#9CB0A3]">
+                  Tidak ada pesanan yang cocok dengan filter pencarian.
+                </p>
+              ) : (
               <div className="space-y-3">
                 {filteredOrders.map((ord) => (
                   <div
@@ -957,7 +1016,10 @@ export function AdminShell() {
                         <p className="mt-1 text-xs text-[#6B7A71] dark:text-[#899C90] tabular-nums">
                           {ord.packageName} ·{' '}
                           {ord.deliveryMethod === 'antar' ? 'Antar' : 'Ambil Sendiri'} (
-                          {ord.scheduleDate}, {ord.scheduleSlot})
+                          {ord.scheduleEndDate
+                            ? `${formatIndonesianDate(ord.scheduleDate)} s/d ${formatIndonesianDate(ord.scheduleEndDate)}`
+                            : formatIndonesianDate(ord.scheduleDate)}
+                          , {ord.scheduleSlot})
                         </p>
                       </div>
 
@@ -1014,6 +1076,7 @@ export function AdminShell() {
                   </div>
                 ))}
               </div>
+              )}
             </div>
           </section>
         )}
@@ -1054,6 +1117,20 @@ export function AdminShell() {
                   <option value="Tunai">Tunai</option>
                   <option value="Kartu">Kartu</option>
                 </select>
+                <select
+                  value={historySort}
+                  onChange={(e) =>
+                    setHistorySort(
+                      e.target.value as 'newest' | 'oldest' | 'total-desc' | 'total-asc'
+                    )
+                  }
+                  className="rounded-xl border border-[#DCE5DF] bg-white px-3 py-2 text-xs font-semibold dark:border-[#26352C] dark:bg-[#16211B]"
+                >
+                  <option value="newest">Terbaru</option>
+                  <option value="oldest">Terlama</option>
+                  <option value="total-desc">Total Tertinggi</option>
+                  <option value="total-asc">Total Terendah</option>
+                </select>
                 <button
                   type="button"
                   onClick={handleExportCsv}
@@ -1087,7 +1164,10 @@ export function AdminShell() {
                       <td className="py-3 pr-4">
                         <p className="font-medium">{ord.customerName}</p>
                         <p className="text-[11px] text-[#6B7A71] tabular-nums">
-                          {ord.scheduleDate} · {ord.scheduleSlot}
+                          {ord.scheduleEndDate
+                            ? `${formatIndonesianDate(ord.scheduleDate)} s/d ${formatIndonesianDate(ord.scheduleEndDate)}`
+                            : formatIndonesianDate(ord.scheduleDate)}{' '}
+                          · {ord.scheduleSlot}
                         </p>
                       </td>
                       <td className="py-3 pr-4 text-xs">{ord.packageName}</td>

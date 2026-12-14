@@ -10,7 +10,6 @@ import {
 } from '../types/pos';
 
 export const STANDARD_SHIPPING_FEE = 15000;
-export const FREE_SHIPPING_THRESHOLD = 150000;
 export const TAX_RATE = 0.11;
 
 export const SCHEDULE_SLOTS: { slot: string; label: string }[] = [
@@ -47,10 +46,14 @@ export function calculatePriceBreakdown(params: {
 }): PriceBreakdown {
   const { cart, selectedPackage, appliedCoupon, deliveryMethod, includeTax = true } = params;
 
-  const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+  const dailySubtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+  const durationDays = selectedPackage?.durationDays ?? 1;
+  const subtotal = dailySubtotal * durationDays;
 
   if (subtotal === 0) {
     return {
+      dailySubtotal: 0,
+      durationDays,
       subtotal: 0,
       subscriptionDiscount: 0,
       couponDiscount: 0,
@@ -82,14 +85,15 @@ export function calculatePriceBreakdown(params: {
   let shippingFee = 0;
   if (deliveryMethod === 'antar') {
     const isFreeByPackage = Boolean(selectedPackage?.freeDelivery);
-    const isFreeByThreshold = afterDiscount >= FREE_SHIPPING_THRESHOLD;
-    shippingFee = isFreeByPackage || isFreeByThreshold ? 0 : STANDARD_SHIPPING_FEE;
+    shippingFee = isFreeByPackage ? 0 : STANDARD_SHIPPING_FEE;
   }
 
   const tax = includeTax ? Math.round(afterDiscount * TAX_RATE) : 0;
   const total = Math.max(0, afterDiscount + shippingFee + tax);
 
   return {
+    dailySubtotal,
+    durationDays,
     subtotal,
     subscriptionDiscount,
     couponDiscount,
@@ -126,14 +130,54 @@ export function computeSlotAvailability(
 }
 
 export function getTodayIsoDate(): string {
-  return '2026-12-13';
+  return '2026-12-14';
+}
+
+export function isPastDate(isoDate: string): boolean {
+  if (!isoDate) return false;
+  return isoDate < getTodayIsoDate();
 }
 
 export function getDefaultDates(): { label: string; value: string }[] {
-  return [
-    { label: 'Hari ini (13 Des)', value: '2026-12-13' },
-    { label: 'Besok (14 Des)', value: '2026-12-14' },
-    { label: 'Lusa (15 Des)', value: '2026-12-15' },
-    { label: '16 Des 2026', value: '2026-12-16' },
-  ];
+  const today = getTodayIsoDate();
+  const [y, m, d] = today.split('-').map(Number);
+  const labels = ['Hari ini', 'Besok', 'Lusa'];
+  return [0, 1, 2, 3].map((offset) => {
+    const dt = new Date(Date.UTC(y, m - 1, d + offset));
+    const iso = dt.toISOString().slice(0, 10);
+    const short = formatIndonesianDate(iso);
+    return {
+      label: offset < 3 ? `${labels[offset]} (${short})` : short,
+      value: iso,
+    };
+  });
+}
+
+export function calculateSubscriptionEndDate(startDateIso: string, durationDays: number): string {
+  const [y, m, d] = startDateIso.split('-').map(Number);
+  if (!y || !m || !d || durationDays <= 1) return startDateIso;
+  const endUtc = new Date(Date.UTC(y, m - 1, d + (durationDays - 1)));
+  return endUtc.toISOString().slice(0, 10);
+}
+
+const SHORT_MONTHS_ID = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
+
+export function formatIndonesianDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  if (!y || !m || !d) return isoDate;
+  const monthName = SHORT_MONTHS_ID[m - 1] ?? String(m);
+  return `${d} ${monthName} ${y}`;
 }

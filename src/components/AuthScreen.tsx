@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Leaf, Moon, Sun, UserCheck } from 'lucide-react';
+import { CalendarCheck2, Eye, EyeOff, Moon, Salad, ShieldCheck, Sun } from 'lucide-react';
 import { usePos } from '../context/PosContext';
+import { BrandLogo } from './BrandLogo';
 
 export function AuthScreen() {
   const { login, register, theme, toggleTheme } = usePos();
   const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [username, setUsername] = useState('steven');
-  const [password, setPassword] = useState('123');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
 
   const [regName, setRegName] = useState('');
@@ -41,25 +42,10 @@ export function AuthScreen() {
     }
   };
 
-  const fillAndLogin = (u: string, p: string) => {
-    setMode('login');
-    setUsername(u);
-    setPassword(p);
-    setError('');
-    login(u, p);
-  };
-
   return (
     <div className="min-h-screen bg-[#F6F9F7] dark:bg-[#0D1310] flex flex-col justify-between px-4 py-8">
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF7EE] text-[#1B7A43] dark:bg-[#142A1E] dark:text-[#4ADE80]">
-            <Leaf className="h-5 w-5" />
-          </div>
-          <span className="text-xl font-bold tracking-tight text-[#111815] dark:text-[#EDF2EE]">
-            Nourish
-          </span>
-        </div>
+        <BrandLogo size="lg" />
         <button
           type="button"
           onClick={toggleTheme}
@@ -87,43 +73,24 @@ export function AuthScreen() {
           </div>
 
           <div className="mt-8 space-y-3 border-t border-[#CBE4D3] pt-6 dark:border-[#233D2E]">
-            <p className="text-xs font-semibold text-[#2E4638] dark:text-[#B9CFC1]">
-              Akun Demo (users.json) — Klik untuk masuk langsung:
-            </p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => fillAndLogin('steven', '123')}
-                className="flex flex-col items-start rounded-xl border border-[#C3DFCC] bg-white/90 p-3.5 text-left transition-colors hover:bg-white dark:border-[#294635] dark:bg-[#172C20] dark:hover:bg-[#1C3526]"
-              >
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1B7A43] dark:text-[#4ADE80]">
-                  <UserCheck className="h-4 w-4" />
-                  <span>Pelanggan</span>
-                </div>
-                <p className="mt-1.5 font-mono text-xs text-[#111815] dark:text-[#EDF2EE]">
-                  user: steven · pass: 123
-                </p>
-                <p className="mt-0.5 text-xs text-[#5C6B62] dark:text-[#9CB0A3]">
-                  Katalog, langganan & checkout
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fillAndLogin('admin', '123')}
-                className="flex flex-col items-start rounded-xl border border-[#C3DFCC] bg-white/90 p-3.5 text-left transition-colors hover:bg-white dark:border-[#294635] dark:bg-[#172C20] dark:hover:bg-[#1C3526]"
-              >
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1D5FBD] dark:text-[#60A5FA]">
-                  <UserCheck className="h-4 w-4" />
-                  <span>Admin Katering</span>
-                </div>
-                <p className="mt-1.5 font-mono text-xs text-[#111815] dark:text-[#EDF2EE]">
-                  user: admin · pass: 123
-                </p>
-                <p className="mt-0.5 text-xs text-[#5C6B62] dark:text-[#9CB0A3]">
-                  Dashboard, produk, paket & order
-                </p>
-              </button>
+            <div className="flex items-start gap-3">
+              <Salad className="h-4 w-4 text-[#1B7A43] dark:text-[#4ADE80] mt-0.5 shrink-0" />
+              <p className="text-xs leading-relaxed text-[#2E4638] dark:text-[#B9CFC1]">
+                Informasi kalori, protein, karbohidrat, lemak, dan serat tersedia di setiap menu.
+              </p>
+            </div>
+            <div className="flex items-start gap-3">
+              <CalendarCheck2 className="h-4 w-4 text-[#1B7A43] dark:text-[#4ADE80] mt-0.5 shrink-0" />
+              <p className="text-xs leading-relaxed text-[#2E4638] dark:text-[#B9CFC1]">
+                Penjadwalan antar dan ambil sendiri tercatat rapi dengan kuota slot anti-bentrok.
+              </p>
+            </div>
+            <div className="flex items-start gap-3">
+              <ShieldCheck className="h-4 w-4 text-[#1B7A43] dark:text-[#4ADE80] mt-0.5 shrink-0" />
+              <p className="text-xs leading-relaxed text-[#2E4638] dark:text-[#B9CFC1]">
+                Perhitungan otomatis subtotal, diskon paket, kupon, ongkir, pajak, dan struk
+                digital.
+              </p>
             </div>
           </div>
         </section>
@@ -173,7 +140,7 @@ export function AuthScreen() {
                   Selamat datang kembali
                 </h2>
                 <p className="mt-1 text-xs text-[#5C6B62] dark:text-[#9CB0A3]">
-                  Masuk menggunakan akun pelanggan atau admin yang terdaftar.
+                  Masuk menggunakan akun pelanggan atau pengelola yang terdaftar.
                 </p>
               </div>
 
@@ -185,7 +152,7 @@ export function AuthScreen() {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Contoh: steven atau admin"
+                  placeholder="Masukkan username Anda"
                   className="w-full rounded-xl border border-[#DCE5DF] bg-[#F8FAF9] px-3.5 py-2.5 text-sm text-[#111815] outline-none focus:border-[#1B7A43] dark:border-[#26352C] dark:bg-[#0F1713] dark:text-[#EDF2EE] dark:focus:border-[#4ADE80]"
                   required
                 />
@@ -219,7 +186,7 @@ export function AuthScreen() {
                 type="submit"
                 className="w-full rounded-xl bg-[#1B7A43] px-4 py-3 text-sm font-semibold text-white hover:bg-[#156235] transition-colors"
               >
-                Masuk ke Nourish
+                Masuk ke SajiSehat
               </button>
             </form>
           ) : (
@@ -317,7 +284,7 @@ export function AuthScreen() {
       </main>
 
       <footer className="mx-auto w-full max-w-5xl text-center text-xs text-[#6B7A71] dark:text-[#899C90]">
-        Nourish · Sistem POS Katering Sehat · Data statis interaktif berbasis React Context
+        SajiSehat · Sistem POS Katering Sehat
       </footer>
     </div>
   );

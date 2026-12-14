@@ -32,23 +32,27 @@
     ],
     "packageId": "pkg-mingguan",
     "packageName": "Paket Mingguan",
+    "packageDurationDays": 7,
     "packageDiscountPercent": 10,
     "couponCode": "SEHAT10",
     "deliveryMethod": "antar",
     "scheduleDate": "2026-12-13",
+    "scheduleEndDate": "2026-12-19",
     "scheduleSlot": "11:00 - 13:00",
     "paymentMethod": "QRIS",
     "paymentDetail": "QRIS Instan terverifikasi",
     "paymentStatus": "Lunas",
     "orderStatus": "Selesai",
     "pricing": {
-      "subtotal": 135000,
-      "subscriptionDiscount": 13500,
-      "couponDiscount": 13500,
-      "totalDiscount": 27000,
+      "dailySubtotal": 135000,
+      "durationDays": 7,
+      "subtotal": 945000,
+      "subscriptionDiscount": 94500,
+      "couponDiscount": 25000,
+      "totalDiscount": 119500,
       "shippingFee": 15000,
-      "tax": 11880,
-      "total": 134880
+      "tax": 90805,
+      "total": 931305
     }
   },
   {
@@ -58,7 +62,7 @@
     "userId": "usr-rina",
     "customerName": "Rina Wijaya",
     "customerPhone": "0813-2233-4455",
-    "customerAddress": "Ambil di Dapur Pusat Nourish, Kemang",
+    "customerAddress": "Ambil di Dapur Pusat SajiSehat, Kemang",
     "items": [
       {
         "productId": "prd-7",
@@ -83,22 +87,26 @@
     ],
     "packageId": "pkg-bulanan",
     "packageName": "Paket Bulanan",
+    "packageDurationDays": 30,
     "packageDiscountPercent": 20,
     "deliveryMethod": "ambil",
     "scheduleDate": "2026-12-13",
+    "scheduleEndDate": "2027-01-11",
     "scheduleSlot": "11:00 - 13:00",
     "paymentMethod": "Kartu",
     "paymentDetail": "Visa **** 4821",
     "paymentStatus": "Lunas",
     "orderStatus": "Diproses",
     "pricing": {
-      "subtotal": 162000,
-      "subscriptionDiscount": 32400,
+      "dailySubtotal": 162000,
+      "durationDays": 30,
+      "subtotal": 4860000,
+      "subscriptionDiscount": 972000,
       "couponDiscount": 0,
-      "totalDiscount": 32400,
+      "totalDiscount": 972000,
       "shippingFee": 0,
-      "tax": 14256,
-      "total": 143856
+      "tax": 427680,
+      "total": 4315680
     }
   },
   {
@@ -133,22 +141,26 @@
     ],
     "packageId": "pkg-2mingguan",
     "packageName": "Paket 2 Mingguan",
+    "packageDurationDays": 14,
     "packageDiscountPercent": 15,
     "deliveryMethod": "antar",
     "scheduleDate": "2026-12-14",
+    "scheduleEndDate": "2026-12-27",
     "scheduleSlot": "07:00 - 09:00",
     "paymentMethod": "Tunai",
     "paymentDetail": "Bayar di tempat (Tunai pas)",
     "paymentStatus": "Lunas",
     "orderStatus": "Siap / Diantar",
     "pricing": {
-      "subtotal": 119000,
-      "subscriptionDiscount": 17850,
+      "dailySubtotal": 119000,
+      "durationDays": 14,
+      "subtotal": 1666000,
+      "subscriptionDiscount": 249900,
       "couponDiscount": 0,
-      "totalDiscount": 17850,
+      "totalDiscount": 249900,
       "shippingFee": 0,
-      "tax": 11127,
-      "total": 112277
+      "tax": 155771,
+      "total": 1571871
     }
   }
 ]

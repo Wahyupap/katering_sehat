@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   Banknote,
+  BookmarkCheck,
   Calendar,
   CheckCircle2,
   CreditCard,
+  Loader2,
   Minus,
   Plus,
   QrCode,
+  RotateCcw,
   ShoppingBag,
   Tag,
   Trash2,
@@ -15,7 +19,14 @@ import {
 } from 'lucide-react';
 import { usePos } from '../context/PosContext';
 import { DeliveryMethod, Order, PaymentMethod } from '../types/pos';
-import { formatRupiah, getDefaultDates } from '../utils/pricing';
+import {
+  calculateSubscriptionEndDate,
+  formatIndonesianDate,
+  formatRupiah,
+  getDefaultDates,
+  getTodayIsoDate,
+  isPastDate,
+} from '../utils/pricing';
 import { FoodVisual } from './FoodVisual';
 
 interface CartCheckoutDrawerProps {
@@ -37,28 +48,38 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
     removeCoupon,
     updateCartQuantity,
     removeFromCart,
+    clearCart,
     getCartPricing,
+    checkoutDraft,
+    saveCheckoutDraft,
+    clearCheckoutDraft,
     getSlotAvailability,
     placeOrder,
   } = usePos();
 
-  const dates = getDefaultDates();
-  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('antar');
-  const [scheduleDate, setScheduleDate] = useState<string>(dates[0].value);
-  const [scheduleSlot, setScheduleSlot] = useState<string>('11:00 - 13:00');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('QRIS');
-  const [includeTax, setIncludeTax] = useState<boolean>(true);
+  const todayIso = getTodayIsoDate();
+  const quickDates = getDefaultDates();
+
+  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>(checkoutDraft.deliveryMethod);
+  const [scheduleDate, setScheduleDate] = useState<string>(checkoutDraft.scheduleDate);
+  const [scheduleSlot, setScheduleSlot] = useState<string>(checkoutDraft.scheduleSlot);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(checkoutDraft.paymentMethod);
+  const [includeTax, setIncludeTax] = useState<boolean>(checkoutDraft.includeTax);
+  const [notes, setNotes] = useState<string>(checkoutDraft.notes);
 
   const [customerName, setCustomerName] = useState(currentUser?.name ?? '');
   const [customerPhone, setCustomerPhone] = useState(currentUser?.phone ?? '');
   const [customerAddress, setCustomerAddress] = useState(currentUser?.address ?? '');
-  const [notes, setNotes] = useState('');
 
-  const [couponInput, setCouponInput] = useState('');
+  const [couponInput, setCouponInput] = useState(appliedCouponCode);
+  const [isVerifyingCoupon, setIsVerifyingCoupon] = useState(false);
   const [couponMessage, setCouponMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [cashTendered, setCashTendered] = useState<string>('');
   const [cardLast4, setCardLast4] = useState<string>('4821');
   const [checkoutError, setCheckoutError] = useState('');
+  const [draftNotice, setDraftNotice] = useState<string | null>(null);
+  const [confirmClearCart, setConfirmClearCart] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   useEffect(() => {
     if (currentUser) {
@@ -68,17 +89,32 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
     }
   }, [currentUser]);
 
+  // Keep local draft changes persisted automatically
+  useEffect(() => {
+    saveCheckoutDraft({
+      deliveryMethod,
+      scheduleDate,
+      scheduleSlot,
+      paymentMethod,
+      notes,
+      includeTax,
+    });
+  }, [deliveryMethod, scheduleDate, scheduleSlot, paymentMethod, notes, includeTax]);
+
+  const dateInvalid = isPastDate(scheduleDate);
   const slots = getSlotAvailability(scheduleDate, deliveryMethod);
+  const allSlotsFull = slots.every((s) => s.isFull);
+  const selectedSlotInfo = slots.find((s) => s.slot === scheduleSlot);
+  const selectedSlotFull = !selectedSlotInfo || selectedSlotInfo.isFull;
 
   useEffect(() => {
-    const currentSlotObj = slots.find((s) => s.slot === scheduleSlot);
-    if (!currentSlotObj || currentSlotObj.isFull) {
+    if (selectedSlotFull && !allSlotsFull) {
       const firstOpen = slots.find((s) => !s.isFull);
       if (firstOpen) {
         setScheduleSlot(firstOpen.slot);
       }
     }
-  }, [scheduleDate, deliveryMethod, slots, scheduleSlot]);
+  }, [scheduleDate, deliveryMethod, slots, selectedSlotFull, allSlotsFull]);
 
   if (!open) return null;
 
@@ -86,6 +122,7 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
   const selectedPackage = packages.find((p) => p.id === selectedPackageId);
   const pricing = getCartPricing(deliveryMethod, includeTax);
 
+  const dailyPortions = cart.reduce((s, c) => s + c.quantity, 0);
   const totalCalories = cart.reduce((acc, i) => acc + i.product.nutrition.calories * i.quantity, 0);
   const totalProtein = cart.reduce((acc, i) => acc + i.product.nutrition.protein * i.quantity, 0);
 
@@ -93,29 +130,87 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
   const cashChange = Math.max(0, numericCash - pricing.total);
 
   const handleApplyCoupon = (code?: string) => {
-    const target = code ?? couponInput;
-    const res = applyCoupon(target);
-    setCouponMessage({ ok: res.ok, text: res.message });
-    if (res.ok) {
-      setCouponInput(target.toUpperCase());
-    }
+    const target = (code ?? couponInput).trim().toUpperCase();
+    setIsVerifyingCoupon(true);
+    setCouponMessage(null);
+
+    window.setTimeout(() => {
+      const res = applyCoupon(target);
+      setIsVerifyingCoupon(false);
+      if (res.ok) {
+        setCouponInput(target);
+        const found = coupons.find((c) => c.code === target);
+        let estimated = 0;
+        if (found) {
+          estimated =
+            found.type === 'percent'
+              ? Math.min(
+                  Math.round(pricing.subtotal * (found.value / 100)),
+                  found.maxDiscount ?? Infinity
+                )
+              : found.value;
+        }
+        setCouponMessage({
+          ok: true,
+          text: `Kupon ${target} berhasil diterapkan! (-${formatRupiah(estimated)})`,
+        });
+      } else {
+        setCouponMessage({ ok: false, text: res.message });
+      }
+    }, 220);
   };
 
-  const handlePlaceOrder = (e: React.FormEvent) => {
+  const handleSaveDraft = () => {
+    saveCheckoutDraft(
+      {
+        deliveryMethod,
+        scheduleDate,
+        scheduleSlot,
+        paymentMethod,
+        notes,
+        includeTax,
+      },
+      true
+    );
+    setDraftNotice('Draft langganan & jadwal berhasil disimpan.');
+    window.setTimeout(() => setDraftNotice(null), 2500);
+  };
+
+  const handleRequestConfirm = (e: React.FormEvent) => {
     e.preventDefault();
     setCheckoutError('');
 
+    if (dateInvalid) {
+      setCheckoutError('Tanggal jadwal tidak boleh di masa lalu. Pilih hari ini atau tanggal mendatang.');
+      return;
+    }
+    if (allSlotsFull || selectedSlotFull) {
+      setCheckoutError('Maaf, jadwal yang dipilih sudah penuh. Pilih slot atau tanggal lain.');
+      return;
+    }
+    if (!customerName.trim() || !customerPhone.trim()) {
+      setCheckoutError('Nama dan nomor telepon pelanggan wajib diisi.');
+      return;
+    }
+    if (deliveryMethod === 'antar' && !customerAddress.trim()) {
+      setCheckoutError('Alamat pengantaran wajib diisi.');
+      return;
+    }
     if (paymentMethod === 'Tunai' && numericCash > 0 && numericCash < pricing.total) {
       setCheckoutError('Nominal uang tunai kurang dari total pembayaran.');
       return;
     }
 
+    setShowConfirmModal(true);
+  };
+
+  const handleConfirmPlaceOrder = () => {
     let paymentDetail = 'Pembayaran terkonfirmasi';
     if (paymentMethod === 'QRIS') {
       paymentDetail = 'QRIS Instan terverifikasi';
     } else if (paymentMethod === 'Tunai') {
       paymentDetail =
-        numericCash >= pricing.total
+        numericCash >= pricing.total && numericCash > 0
           ? `Tunai ${formatRupiah(numericCash)} · Kembalian ${formatRupiah(cashChange)}`
           : 'Tunai pas saat diterima / di kasir';
     } else if (paymentMethod === 'Kartu') {
@@ -136,13 +231,16 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
     });
 
     if (!res.ok || !res.order) {
+      setShowConfirmModal(false);
       setCheckoutError(res.message || 'Gagal memproses pesanan.');
       return;
     }
 
+    setShowConfirmModal(false);
     setCouponMessage(null);
     setCouponInput('');
     setNotes('');
+    clearCheckoutDraft();
     onClose();
     onOrderSuccess(res.order);
   };
@@ -150,67 +248,126 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs">
       <div
-        className="w-full max-w-2xl bg-white dark:bg-[#131C17] h-full flex flex-col border-l border-[#DCE5DF] dark:border-[#26352C] shadow-2xl"
+        className="relative w-full max-w-2xl bg-white dark:bg-[#131C17] h-full flex flex-col border-l border-[#DCE5DF] dark:border-[#26352C] shadow-2xl"
         role="dialog"
         aria-modal="true"
         aria-label="Keranjang dan Checkout"
       >
-        <div className="flex items-center justify-between border-b border-[#E8EFEA] px-6 py-4 dark:border-[#233229]">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-[#E8EFEA] px-5 py-4 sm:px-6 dark:border-[#233229]">
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="h-5 w-5 text-[#1B7A43] dark:text-[#4ADE80]" />
             <h2 className="text-lg font-bold text-[#111815] dark:text-[#EDF2EE]">
               Keranjang & Checkout
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-[#5C6B62] hover:bg-[#F2F6F3] dark:text-[#9CB0A3] dark:hover:bg-[#1C2A22]"
-            aria-label="Tutup keranjang"
-          >
-            <X className="h-5 w-5" />
-          </button>
+
+          <div className="flex items-center gap-2">
+            {cart.length > 0 && (
+              <button
+                type="button"
+                onClick={handleSaveDraft}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE5DF] px-3 py-1.5 text-xs font-semibold text-[#3C4D43] hover:bg-[#F2F6F3] dark:border-[#26352C] dark:text-[#B5C7BC] dark:hover:bg-[#1C2A22]"
+              >
+                <BookmarkCheck className="h-3.5 w-3.5 text-[#1B7A43] dark:text-[#4ADE80]" />
+                <span className="hidden sm:inline">Simpan Draft</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg p-1.5 text-[#5C6B62] hover:bg-[#F2F6F3] dark:text-[#9CB0A3] dark:hover:bg-[#1C2A22]"
+              aria-label="Tutup keranjang"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
+
+        {draftNotice && (
+          <div className="border-b border-[#C6E1CF] bg-[#EAF7EE] px-6 py-2.5 text-xs font-medium text-[#14532D] dark:border-[#244331] dark:bg-[#142A1E] dark:text-[#4ADE80]">
+            {draftNotice}
+          </div>
+        )}
 
         {cart.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#EAF7EE] text-[#1B7A43] dark:bg-[#142A1E] dark:text-[#4ADE80]">
-              <ShoppingBag className="h-8 w-8" />
+            <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-[#EAF7EE] text-[#1B7A43] dark:bg-[#142A1E] dark:text-[#4ADE80]">
+              <ShoppingBag className="h-10 w-10" />
             </div>
-            <h3 className="mt-4 text-base font-semibold text-[#111815] dark:text-[#EDF2EE]">
-              Keranjang belanja masih kosong
+            <h3 className="mt-5 text-lg font-bold text-[#111815] dark:text-[#EDF2EE]">
+              Keranjang masih kosong. Mulai belanja sekarang!
             </h3>
-            <p className="mt-1.5 max-w-xs text-xs text-[#5C6B62] dark:text-[#9CB0A3]">
-              Pilih makanan sehat dari katalog untuk mulai menghitung diskon langganan dan jadwal
-              pengantaran.
+            <p className="mt-2 max-w-sm text-xs leading-relaxed text-[#5C6B62] dark:text-[#9CB0A3]">
+              Jelajahi menu katering sehat lengkap dengan informasi kalori & protein, lalu pilih
+              paket langganan untuk mendapatkan diskon otomatis.
             </p>
             <button
               type="button"
               onClick={onClose}
-              className="mt-5 rounded-xl bg-[#1B7A43] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#156235]"
+              className="mt-6 rounded-xl bg-[#1B7A43] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#156235]"
             >
               Lihat Katalog Menu
             </button>
           </div>
         ) : (
-          <form onSubmit={handlePlaceOrder} className="flex flex-1 flex-col overflow-hidden">
-            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+          <form onSubmit={handleRequestConfirm} className="flex flex-1 flex-col overflow-hidden">
+            <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6 space-y-6">
               {checkoutError && (
-                <div className="rounded-xl border border-[#F2C6C6] bg-[#FCEEEE] px-4 py-3 text-xs font-medium text-[#A62828] dark:border-[#5C2626] dark:bg-[#2F1819] dark:text-[#F87171]">
-                  {checkoutError}
+                <div className="flex items-start gap-2 rounded-xl border border-[#F2C6C6] bg-[#FCEEEE] px-4 py-3 text-xs font-medium text-[#A62828] dark:border-[#5C2626] dark:bg-[#2F1819] dark:text-[#F87171]">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>{checkoutError}</span>
                 </div>
               )}
 
-              {/* Daftar Item */}
+              {/* Daftar Item + Reset Cart */}
               <section>
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-semibold text-[#111815] dark:text-[#EDF2EE]">
-                    Menu Dipilih ({cart.reduce((s, c) => s + c.quantity, 0)} porsi)
-                  </h3>
-                  <span className="text-xs text-[#5C6B62] dark:text-[#9CB0A3] tabular-nums">
-                    Total gizi: {totalCalories} kkal · {totalProtein} g protein
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#111815] dark:text-[#EDF2EE]">
+                      Menu per Hari ({dailyPortions} porsi/hari
+                      {pricing.durationDays > 1
+                        ? ` × ${pricing.durationDays} hari = ${dailyPortions * pricing.durationDays} porsi`
+                        : ''}
+                      )
+                    </h3>
+                    <p className="text-xs text-[#5C6B62] dark:text-[#9CB0A3] tabular-nums">
+                      Total gizi harian: {totalCalories} kkal · {totalProtein} g protein
+                    </p>
+                  </div>
+
+                  {confirmClearCart ? (
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearCart();
+                          setConfirmClearCart(false);
+                        }}
+                        className="rounded-lg bg-[#A62828] px-2.5 py-1.5 text-[11px] font-semibold text-white"
+                      >
+                        Ya, Kosongkan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClearCart(false)}
+                        className="rounded-lg border border-[#DCE5DF] px-2.5 py-1.5 text-[11px] font-semibold text-[#5C6B62] dark:border-[#26352C]"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClearCart(true)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#DCE5DF] px-2.5 py-1.5 text-xs font-medium text-[#A62828] hover:bg-[#FCEEEE] dark:border-[#26352C] dark:text-[#F87171] dark:hover:bg-[#2F1819]"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>Kosongkan Keranjang</span>
+                    </button>
+                  )}
                 </div>
+
                 <div className="divide-y divide-[#E8EFEA] rounded-xl border border-[#E2EBE5] dark:divide-[#233229] dark:border-[#24332A]">
                   {cart.map(({ product, quantity }) => (
                     <div
@@ -224,7 +381,10 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
                             {product.name}
                           </p>
                           <p className="text-xs text-[#5C6B62] dark:text-[#9CB0A3] tabular-nums">
-                            {formatRupiah(product.price)} · {product.nutrition.calories} kkal
+                            {formatRupiah(product.price)}/porsi ·{' '}
+                            {product.nutrition.calories * quantity} kkal ·{' '}
+                            {product.nutrition.protein * quantity} g protein ·{' '}
+                            {product.nutrition.carbs * quantity} g karbo
                           </p>
                         </div>
                       </div>
@@ -234,7 +394,7 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
                           <button
                             type="button"
                             onClick={() => updateCartQuantity(product.id, quantity - 1)}
-                            className="p-1.5 text-[#5C6B62] hover:text-[#111815] dark:text-[#9CB0A3]"
+                            className="p-2 text-[#5C6B62] hover:text-[#111815] dark:text-[#9CB0A3]"
                             aria-label="Kurangi"
                           >
                             <Minus className="h-3.5 w-3.5" />
@@ -245,7 +405,7 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
                           <button
                             type="button"
                             onClick={() => updateCartQuantity(product.id, quantity + 1)}
-                            className="p-1.5 text-[#5C6B62] hover:text-[#111815] dark:text-[#9CB0A3]"
+                            className="p-2 text-[#5C6B62] hover:text-[#111815] dark:text-[#9CB0A3]"
                             aria-label="Tambah"
                           >
                             <Plus className="h-3.5 w-3.5" />
@@ -254,7 +414,7 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
                         <button
                           type="button"
                           onClick={() => removeFromCart(product.id)}
-                          className="p-1.5 text-[#8A9890] hover:text-[#C53030] dark:hover:text-[#F87171]"
+                          className="p-2 text-[#8A9890] hover:text-[#C53030] dark:hover:text-[#F87171]"
                           aria-label={`Hapus ${product.name}`}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -269,15 +429,17 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
               <section>
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-sm font-semibold text-[#111815] dark:text-[#EDF2EE]">
-                    Paket Langganan & Diskon Otomatis
+                    Paket Langganan & Total Porsi
                   </h3>
-                  <span className="text-xs font-medium text-[#1B7A43] dark:text-[#4ADE80]">
-                    {selectedPackage?.discountPercent ?? 0}% diskon aktif
+                  <span className="text-xs font-medium text-[#1B7A43] dark:text-[#4ADE80] tabular-nums">
+                    {dailyPortions * (selectedPackage?.durationDays ?? 1)} porsi total · diskon{' '}
+                    {selectedPackage?.discountPercent ?? 0}%
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {activePackages.map((pkg) => {
                     const active = pkg.id === selectedPackageId;
+                    const totalPortions = dailyPortions * pkg.durationDays;
                     return (
                       <button
                         key={pkg.id}
@@ -289,14 +451,17 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
                             : 'border-[#DCE5DF] bg-[#F8FAF9] hover:border-[#B7C9BE] dark:border-[#26352C] dark:bg-[#0F1713]'
                         }`}
                       >
-                        <p className="text-xs font-semibold text-[#111815] dark:text-[#EDF2EE] truncate">
-                          {pkg.name}
-                        </p>
-                        <p className="mt-0.5 text-[11px] tabular-nums text-[#5C6B62] dark:text-[#9CB0A3]">
-                          {pkg.discountPercent > 0
-                            ? `Hemat ${pkg.discountPercent}%`
-                            : 'Harga normal'}
-                          {pkg.freeDelivery ? ' · Free Ongkir' : ''}
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-semibold text-[#111815] dark:text-[#EDF2EE] truncate">
+                            {pkg.name}
+                          </p>
+                          <span className="font-mono text-xs font-bold text-[#1B7A43] dark:text-[#4ADE80]">
+                            {pkg.discountPercent > 0 ? `-${pkg.discountPercent}%` : 'Normal'}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[11px] tabular-nums text-[#5C6B62] dark:text-[#9CB0A3]">
+                          {totalPortions} porsi total ({dailyPortions} porsi/hari × {pkg.durationDays}{' '}
+                          hari)
                         </p>
                       </button>
                     );
@@ -317,7 +482,7 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value)}
                       placeholder="Masukkan kode (cth: SEHAT10)"
-                      className="w-full rounded-xl border border-[#DCE5DF] bg-[#F8FAF9] py-2 pl-9 pr-3 text-sm uppercase text-[#111815] outline-none focus:border-[#1B7A43] dark:border-[#26352C] dark:bg-[#0F1713] dark:text-[#EDF2EE]"
+                      className="w-full rounded-xl border border-[#DCE5DF] bg-[#F8FAF9] py-2.5 pl-9 pr-3 text-sm uppercase text-[#111815] outline-none focus:border-[#1B7A43] dark:border-[#26352C] dark:bg-[#0F1713] dark:text-[#EDF2EE]"
                     />
                   </div>
                   {appliedCouponCode ? (
@@ -335,10 +500,12 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
                   ) : (
                     <button
                       type="button"
+                      disabled={isVerifyingCoupon}
                       onClick={() => handleApplyCoupon()}
-                      className="rounded-xl border border-[#1B7A43] px-4 py-2 text-xs font-semibold text-[#1B7A43] hover:bg-[#EAF7EE] dark:border-[#4ADE80] dark:text-[#4ADE80] dark:hover:bg-[#142A1E]"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#1B7A43] px-4 py-2 text-xs font-semibold text-[#1B7A43] hover:bg-[#EAF7EE] disabled:opacity-60 dark:border-[#4ADE80] dark:text-[#4ADE80] dark:hover:bg-[#142A1E]"
                     >
-                      Terapkan
+                      {isVerifyingCoupon && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      <span>{isVerifyingCoupon ? 'Memeriksa...' : 'Terapkan'}</span>
                     </button>
                   )}
                 </div>
@@ -356,15 +523,15 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
                   ))}
                 </div>
                 {couponMessage && (
-                  <p
-                    className={`mt-1.5 text-xs ${
+                  <div
+                    className={`mt-2 rounded-lg px-3 py-2 text-xs font-medium ${
                       couponMessage.ok
-                        ? 'text-[#1B7A43] dark:text-[#4ADE80]'
-                        : 'text-[#A62828] dark:text-[#F87171]'
+                        ? 'bg-[#EAF7EE] text-[#156C3B] dark:bg-[#142A1E] dark:text-[#4ADE80]'
+                        : 'bg-[#FCEEEE] text-[#A62828] dark:bg-[#2F1819] dark:text-[#F87171]'
                     }`}
                   >
                     {couponMessage.text}
-                  </p>
+                  </div>
                 )}
               </section>
 
@@ -373,66 +540,96 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
                 <h3 className="text-sm font-semibold text-[#111815] dark:text-[#EDF2EE]">
                   Metode Pengambilan & Jadwal Anti-Bentrok
                 </h3>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => setDeliveryMethod('antar')}
-                    className={`flex items-center gap-2.5 rounded-xl border p-3 text-left transition-colors ${
+                    className={`flex items-start justify-between gap-2 rounded-xl border p-3.5 text-left transition-colors ${
                       deliveryMethod === 'antar'
                         ? 'border-[#1B7A43] bg-[#EAF7EE] dark:border-[#4ADE80] dark:bg-[#142A1E]'
                         : 'border-[#DCE5DF] bg-[#F8FAF9] dark:border-[#26352C] dark:bg-[#0F1713]'
                     }`}
                   >
-                    <Truck className="h-4 w-4 text-[#1B7A43] dark:text-[#4ADE80] shrink-0" />
-                    <div>
-                      <p className="text-xs font-semibold text-[#111815] dark:text-[#EDF2EE]">
-                        Antar ke Alamat
-                      </p>
-                      <p className="text-[11px] text-[#5C6B62] dark:text-[#9CB0A3]">
-                        Gratis min. Rp 150rb / paket 2 minggu+
-                      </p>
+                    <div className="flex items-start gap-2.5">
+                      <Truck className="h-4 w-4 text-[#1B7A43] dark:text-[#4ADE80] shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-xs font-semibold text-[#111815] dark:text-[#EDF2EE]">
+                          Antar ke Alamat
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#5C6B62] dark:text-[#9CB0A3]">
+                          {selectedPackage?.freeDelivery
+                            ? 'Gratis ongkir paket 2 minggu+'
+                            : 'Ongkir standar Rp 15.000'}
+                        </p>
+                      </div>
                     </div>
+                    <span className="font-mono text-xs font-bold tabular-nums text-[#111815] dark:text-[#EDF2EE] shrink-0">
+                      {selectedPackage?.freeDelivery ? 'Rp 0' : 'Rp 15rb'}
+                    </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setDeliveryMethod('ambil')}
-                    className={`flex items-center gap-2.5 rounded-xl border p-3 text-left transition-colors ${
+                    className={`flex items-start justify-between gap-2 rounded-xl border p-3.5 text-left transition-colors ${
                       deliveryMethod === 'ambil'
                         ? 'border-[#1B7A43] bg-[#EAF7EE] dark:border-[#4ADE80] dark:bg-[#142A1E]'
                         : 'border-[#DCE5DF] bg-[#F8FAF9] dark:border-[#26352C] dark:bg-[#0F1713]'
                     }`}
                   >
-                    <ShoppingBag className="h-4 w-4 text-[#1B7A43] dark:text-[#4ADE80] shrink-0" />
-                    <div>
-                      <p className="text-xs font-semibold text-[#111815] dark:text-[#EDF2EE]">
-                        Ambil Sendiri
-                      </p>
-                      <p className="text-[11px] text-[#1B7A43] dark:text-[#4ADE80]">
-                        Ongkos kirim Rp 0
-                      </p>
+                    <div className="flex items-start gap-2.5">
+                      <ShoppingBag className="h-4 w-4 text-[#1B7A43] dark:text-[#4ADE80] shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-xs font-semibold text-[#111815] dark:text-[#EDF2EE]">
+                          Ambil Sendiri
+                        </p>
+                        <p className="mt-0.5 text-[11px] font-medium text-[#1B7A43] dark:text-[#4ADE80]">
+                          Hemat biaya kirim · Ambil di dapur
+                        </p>
+                      </div>
                     </div>
+                    <span className="font-mono text-xs font-bold tabular-nums text-[#1B7A43] dark:text-[#4ADE80] shrink-0">
+                      Gratis
+                    </span>
                   </button>
                 </div>
 
+                {/* Tanggal & Validasi */}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-medium text-[#3C4D43] dark:text-[#B5C7BC] mb-1">
-                      Tanggal Jadwal
+                      Tanggal Mulai Jadwal
                     </label>
                     <div className="relative">
                       <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7A71]" />
-                      <select
+                      <input
+                        type="date"
+                        min={todayIso}
                         value={scheduleDate}
                         onChange={(e) => setScheduleDate(e.target.value)}
-                        className="w-full rounded-xl border border-[#DCE5DF] bg-[#F8FAF9] py-2 pl-9 pr-3 text-xs font-medium text-[#111815] outline-none focus:border-[#1B7A43] dark:border-[#26352C] dark:bg-[#0F1713] dark:text-[#EDF2EE]"
-                      >
-                        {dates.map((d) => (
-                          <option key={d.value} value={d.value}>
-                            {d.label}
-                          </option>
-                        ))}
-                      </select>
+                        className={`w-full rounded-xl border bg-[#F8FAF9] py-2 pl-9 pr-3 text-xs font-medium text-[#111815] outline-none dark:bg-[#0F1713] dark:text-[#EDF2EE] ${
+                          dateInvalid
+                            ? 'border-[#A62828] focus:border-[#A62828]'
+                            : 'border-[#DCE5DF] focus:border-[#1B7A43] dark:border-[#26352C]'
+                        }`}
+                        required
+                      />
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {quickDates.slice(0, 3).map((d) => (
+                        <button
+                          key={d.value}
+                          type="button"
+                          onClick={() => setScheduleDate(d.value)}
+                          className={`rounded-lg px-2 py-1 text-[11px] font-medium ${
+                            scheduleDate === d.value
+                              ? 'bg-[#EAF7EE] text-[#156C3B] dark:bg-[#142A1E] dark:text-[#4ADE80]'
+                              : 'bg-[#F1F5F2] text-[#5C6B62] hover:text-[#111815] dark:bg-[#1B2720] dark:text-[#9CB0A3]'
+                          }`}
+                        >
+                          {d.label.split(' (')[0]}
+                        </button>
+                      ))}
                     </div>
                   </div>
 
@@ -447,12 +644,45 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
                     >
                       {slots.map((s) => (
                         <option key={s.slot} value={s.slot} disabled={s.isFull}>
-                          {s.slot} ({s.label}) — {s.isFull ? 'Penuh' : `${s.booked}/${s.capacity} terisi`}
+                          {s.slot} ({s.label}) —{' '}
+                          {s.isFull ? 'Penuh' : `${s.booked}/${s.capacity} terisi`}
                         </option>
                       ))}
                     </select>
                   </div>
                 </div>
+
+                {dateInvalid && (
+                  <div className="flex items-center gap-2 rounded-xl border border-[#F2C6C6] bg-[#FCEEEE] px-3.5 py-2.5 text-xs font-medium text-[#A62828] dark:border-[#5C2626] dark:bg-[#2F1819] dark:text-[#F87171]">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    <span>Tanggal yang dipilih sudah lewat. Silakan pilih mulai {formatIndonesianDate(todayIso)}.</span>
+                  </div>
+                )}
+
+                {!dateInvalid && (allSlotsFull || selectedSlotFull) && (
+                  <div className="flex items-center gap-2 rounded-xl border border-[#F2C6C6] bg-[#FCEEEE] px-3.5 py-2.5 text-xs font-medium text-[#A62828] dark:border-[#5C2626] dark:bg-[#2F1819] dark:text-[#F87171]">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    <span>
+                      {allSlotsFull
+                        ? 'Maaf, seluruh jadwal pada tanggal ini sudah penuh. Silakan pilih tanggal lain.'
+                        : 'Maaf, jadwal slot waktu ini sudah penuh.'}
+                    </span>
+                  </div>
+                )}
+
+                {pricing.durationDays > 1 && !dateInvalid && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C6E1CF] bg-[#EAF7EE] px-3.5 py-2.5 text-xs dark:border-[#244331] dark:bg-[#142A1E]">
+                    <span className="font-medium text-[#155C32] dark:text-[#A7E3BC]">
+                      Periode Langganan ({pricing.durationDays} hari)
+                    </span>
+                    <span className="font-semibold tabular-nums text-[#14532D] dark:text-[#4ADE80]">
+                      Mulai {formatIndonesianDate(scheduleDate)} · Selesai{' '}
+                      {formatIndonesianDate(
+                        calculateSubscriptionEndDate(scheduleDate, pricing.durationDays)
+                      )}
+                    </span>
+                  </div>
+                )}
               </section>
 
               {/* Data Pelanggan */}
@@ -556,7 +786,7 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
                     </div>
                     <div className="text-xs">
                       <p className="font-semibold text-[#111815] dark:text-[#EDF2EE]">
-                        QRIS Nourish Katering
+                        QRIS SajiSehat Katering
                       </p>
                       <p className="mt-0.5 text-[#5C6B62] dark:text-[#9CB0A3]">
                         Nominal otomatis terisi {formatRupiah(pricing.total)} dan langsung lunas
@@ -625,12 +855,21 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
                       onChange={(e) => setIncludeTax(e.target.checked)}
                       className="rounded accent-[#1B7A43]"
                     />
-                    <span>Pajak PPN 11%</span>
+                    <span>PPN 11%</span>
                   </label>
                 </div>
 
+                {pricing.durationDays > 1 && (
+                  <div className="flex justify-between text-[#5C6B62] dark:text-[#9CB0A3]">
+                    <span>Biaya Menu Harian (× {pricing.durationDays} hari)</span>
+                    <span className="tabular-nums">{formatRupiah(pricing.dailySubtotal)}/hari</span>
+                  </div>
+                )}
+
                 <div className="flex justify-between text-[#5C6B62] dark:text-[#9CB0A3]">
-                  <span>Subtotal</span>
+                  <span>
+                    Subtotal{pricing.durationDays > 1 ? ` (${pricing.durationDays} hari)` : ''}
+                  </span>
                   <span className="tabular-nums">{formatRupiah(pricing.subtotal)}</span>
                 </div>
 
@@ -645,25 +884,25 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
 
                 {pricing.couponDiscount > 0 && (
                   <div className="flex justify-between text-[#1B7A43] dark:text-[#4ADE80]">
-                    <span>Diskon Kupon ({appliedCouponCode})</span>
+                    <span>Kupon ({appliedCouponCode})</span>
                     <span className="tabular-nums">-{formatRupiah(pricing.couponDiscount)}</span>
                   </div>
                 )}
 
                 <div className="flex justify-between text-[#5C6B62] dark:text-[#9CB0A3]">
-                  <span>Ongkos Kirim</span>
+                  <span>Ongkir ({deliveryMethod === 'ambil' ? 'Ambil Sendiri' : 'Antar'})</span>
                   <span className="tabular-nums">
                     {pricing.shippingFee === 0 ? 'Rp 0 (Gratis)' : formatRupiah(pricing.shippingFee)}
                   </span>
                 </div>
 
                 <div className="flex justify-between text-[#5C6B62] dark:text-[#9CB0A3]">
-                  <span>Pajak (PPN 11%)</span>
+                  <span>PPN 11%</span>
                   <span className="tabular-nums">{formatRupiah(pricing.tax)}</span>
                 </div>
 
                 <div className="flex justify-between border-t border-[#DCE5DF] pt-2.5 text-base font-bold text-[#111815] dark:border-[#26352C] dark:text-[#EDF2EE]">
-                  <span>Total Pembayaran</span>
+                  <span>Total</span>
                   <span className="tabular-nums text-[#1B7A43] dark:text-[#4ADE80]">
                     {formatRupiah(pricing.total)}
                   </span>
@@ -671,16 +910,98 @@ export function CartCheckoutDrawer({ open, onClose, onOrderSuccess }: CartChecko
               </section>
             </div>
 
-            <div className="border-t border-[#E8EFEA] bg-white px-6 py-4 dark:border-[#233229] dark:bg-[#131C17]">
+            <div className="border-t border-[#E8EFEA] bg-white px-5 py-4 sm:px-6 dark:border-[#233229] dark:bg-[#131C17]">
               <button
                 type="submit"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1B7A43] px-5 py-3 text-sm font-semibold text-white hover:bg-[#156235] transition-colors"
+                disabled={dateInvalid || allSlotsFull || selectedSlotFull}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1B7A43] px-5 py-3 text-sm font-semibold text-white hover:bg-[#156235] disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
               >
                 <CheckCircle2 className="h-4 w-4" />
-                <span>Bayar & Buat Struk Digital ({formatRupiah(pricing.total)})</span>
+                <span>Tinjau & Konfirmasi Pesanan ({formatRupiah(pricing.total)})</span>
               </button>
             </div>
           </form>
+        )}
+
+        {/* Order Confirmation Modal Overlay */}
+        {showConfirmModal && (
+          <div
+            className="absolute inset-0 z-20 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirm-order-title"
+          >
+            <div className="w-full max-w-md rounded-2xl border border-[#DCE5DF] bg-white p-6 shadow-2xl dark:border-[#26352C] dark:bg-[#131C17] space-y-4">
+              <div>
+                <h3
+                  id="confirm-order-title"
+                  className="text-lg font-bold text-[#111815] dark:text-[#EDF2EE]"
+                >
+                  Konfirmasi Pesanan?
+                </h3>
+                <p className="mt-1 text-xs text-[#5C6B62] dark:text-[#9CB0A3]">
+                  Periksa kembali rincian pesanan, jadwal pengiriman, dan total pembayaran sebelum
+                  diproses.
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#E2EBE5] bg-[#F8FAF9] p-4 space-y-2.5 text-xs dark:border-[#24332A] dark:bg-[#0F1713]">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#5C6B62] dark:text-[#9CB0A3]">Paket</span>
+                  <span className="font-semibold text-right text-[#111815] dark:text-[#EDF2EE]">
+                    {selectedPackage?.name} ({dailyPortions * pricing.durationDays} porsi total)
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#5C6B62] dark:text-[#9CB0A3]">Menu/Hari</span>
+                  <span className="font-medium text-right text-[#111815] dark:text-[#EDF2EE]">
+                    {cart.map((c) => `${c.quantity}x ${c.product.name}`).join(', ')}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#5C6B62] dark:text-[#9CB0A3]">Layanan & Jadwal</span>
+                  <span className="font-medium text-right text-[#111815] dark:text-[#EDF2EE] tabular-nums">
+                    {deliveryMethod === 'antar' ? 'Antar' : 'Ambil Sendiri'} ·{' '}
+                    {pricing.durationDays > 1
+                      ? `${formatIndonesianDate(scheduleDate)} s/d ${formatIndonesianDate(
+                          calculateSubscriptionEndDate(scheduleDate, pricing.durationDays)
+                        )}`
+                      : formatIndonesianDate(scheduleDate)}{' '}
+                    ({scheduleSlot})
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#5C6B62] dark:text-[#9CB0A3]">Pembayaran</span>
+                  <span className="font-medium text-[#111815] dark:text-[#EDF2EE]">
+                    {paymentMethod}
+                  </span>
+                </div>
+                <div className="flex justify-between border-t border-[#DCE5DF] pt-2.5 text-sm font-bold dark:border-[#26352C]">
+                  <span>Total Bayar</span>
+                  <span className="tabular-nums text-[#1B7A43] dark:text-[#4ADE80]">
+                    {formatRupiah(pricing.total)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmModal(false)}
+                  className="rounded-xl border border-[#DCE5DF] px-4 py-2.5 text-xs font-semibold text-[#42554A] hover:bg-[#F2F6F3] dark:border-[#26352C] dark:text-[#B5C7BC]"
+                >
+                  Kembali Ubah
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmPlaceOrder}
+                  className="rounded-xl bg-[#1B7A43] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#156235]"
+                >
+                  Konfirmasi & Bayar
+                </button>
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </div>
